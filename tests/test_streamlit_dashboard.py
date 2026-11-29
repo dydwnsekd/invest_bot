@@ -3303,6 +3303,7 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
     fake_st = _FakeStreamlit()
     fake_st.session_state["selected_tab"] = "작업 실행"
     settings = AppSettings(discord_webhook_url="https://discord.example/webhook")
+    raw_previews = [SimpleNamespace(symbol="005930", name="daily_prices", row_count=3)]
     captured: dict[str, object] = {}
 
     monkeypatch.setattr(streamlit_dashboard_module, "st", fake_st)
@@ -3326,7 +3327,7 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
             captured["service_settings"] = settings
 
         def build_snapshot(self):
-            return SimpleNamespace()
+            return SimpleNamespace(raw_previews=raw_previews)
 
         def load_test_report(self):
             return None
@@ -3335,10 +3336,11 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
     monkeypatch.setattr(
         streamlit_dashboard_module,
         "_render_actions_tab",
-        lambda symbol_lookup, schedule_status, *, settings, render_schedule_status_panel: captured.update(
+        lambda symbol_lookup, schedule_status, *, settings, render_schedule_status_panel, raw_previews: captured.update(
             {
                 "actions_settings": settings,
                 "symbol_lookup": symbol_lookup,
+                "raw_previews": raw_previews,
             }
         ),
     )
@@ -3347,6 +3349,7 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
 
     assert captured["service_settings"] is settings
     assert captured["actions_settings"] is settings
+    assert captured["raw_previews"] is raw_previews
 
 
 def test_streamlit_dashboard_main_home_only_reads_the_current_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -3432,7 +3435,7 @@ def test_streamlit_dashboard_main_restores_active_tab_draft_before_rendering_wid
             return None
 
         def build_snapshot(self):
-            return SimpleNamespace()
+            return SimpleNamespace(raw_previews=[])
 
         def load_test_report(self):
             return None

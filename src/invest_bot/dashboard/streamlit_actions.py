@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import date
 
 import streamlit as st
 
 from invest_bot.config.settings import AppSettings
+from invest_bot.dashboard.service import DatasetPreview
 from invest_bot.dashboard.streamlit_collection_period import (
     collection_days_from_period,
     collection_period_bounds,
@@ -31,6 +32,7 @@ def render_actions_tab(
     *,
     settings: AppSettings,
     render_schedule_status_panel: Callable[[object], None],
+    raw_previews: Sequence[DatasetPreview] = (),
 ) -> None:
     st.markdown('<h3 class="section-title">데이터 갱신</h3>', unsafe_allow_html=True)
     st.markdown(
@@ -44,6 +46,7 @@ def render_actions_tab(
 
     symbol_entries = symbol_lookup.list_entries()
     selection_map = {entry.symbol: entry for entry in symbol_entries}
+    _render_collected_symbols(raw_previews, {entry.symbol: entry.symbol_name for entry in symbol_entries})
     available_symbols = list(selection_map.keys())
     _sanitize_action_symbol_selection_state(available_symbols)
     persisted_symbols = st.session_state.get("streamlit_selected_symbols", ["005930"])
@@ -135,6 +138,42 @@ def render_actions_tab(
         if action_row_bottom[2].button("리포트 생성", width="stretch"):
             with render_action_progress("리포트 생성", selected_items):
                 run_market_report_batch_action(selected_items, settings=settings)
+
+
+def _render_collected_symbols(raw_previews: Sequence[DatasetPreview], symbol_names: dict[str, str]) -> None:
+    dataset_labels = {
+        "daily_prices": "가격",
+        "daily_prices_summary": "가격",
+        "investor_daily": "수급",
+        "investor_daily_summary": "수급",
+        "stock_info": "종목정보",
+    }
+    collected: dict[str, set[str]] = {}
+    stored_names: dict[str, str] = {}
+    for preview in raw_previews:
+        label = dataset_labels.get(preview.name)
+        symbol = preview.symbol.strip()
+        if label is None or preview.row_count <= 0 or not symbol:
+            continue
+        collected.setdefault(symbol, set()).add(label)
+        if preview.symbol_name.strip():
+            stored_names.setdefault(symbol, preview.symbol_name.strip())
+
+    with st.container(border=True):
+        st.markdown(f"#### 기존 수집 종목 · {len(collected)}개")
+        st.caption("저장된 가격·수급·종목정보 중 하나 이상에 데이터가 있는 종목입니다.")
+        if not collected:
+            st.info("아직 수집된 종목이 없습니다.")
+            return
+        rows = [
+            {
+                "종목코드": symbol,
+                "종목명": symbol_names.get(symbol) or stored_names.get(symbol) or "종목명 미확인",
+                "저장 데이터": " · ".join(label for label in ("가격", "수급", "종목정보") if label in collected[symbol]),
+            }
+            for symbol in sorted(collected)
+        ]
+        st.dataframe(rows, width="stretch", hide_index=True)
 
 
 @contextmanager

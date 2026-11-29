@@ -1,8 +1,9 @@
 """Actual action renderer with synthetic symbols and stubbed execution boundaries."""
 
 
-def render_action_fixture(webhook="configured", delivery="sent", collection="all"):
+def render_action_fixture(webhook="configured", delivery="sent", collection="all", stored_data=()):
     from contextlib import ExitStack
+    from pathlib import Path
     from types import SimpleNamespace
     from unittest.mock import patch
 
@@ -10,6 +11,7 @@ def render_action_fixture(webhook="configured", delivery="sent", collection="all
 
     from invest_bot.config.settings import AppSettings
     from invest_bot.dashboard import streamlit_actions as actions
+    from invest_bot.dashboard.service import DatasetPreview
     from invest_bot.dashboard.streamlit_layout import render_action_feedback
     from invest_bot.dashboard.streamlit_styles import apply_custom_style
     from invest_bot.market.symbol_lookup import SymbolEntry
@@ -44,6 +46,22 @@ def render_action_fixture(webhook="configured", delivery="sent", collection="all
         SymbolEntry(symbol="035420", symbol_name="NAVER"),
         SymbolEntry(symbol="005380", symbol_name="현대차"),
     ])
+    raw_previews = [
+        DatasetPreview(
+            name=record["name"],
+            display_name=record["name"],
+            path=Path("synthetic.csv"),
+            row_count=record.get("row_count", 1),
+            columns=[],
+            summary="",
+            purpose="",
+            first_look="",
+            symbol=record["symbol"],
+            symbol_name=record.get("symbol_name", ""),
+            recommended_columns=[],
+        )
+        for record in stored_data
+    ]
 
     with ExitStack() as stack:
         stack.enter_context(patch.object(actions, "collect_market_data_for_symbols", collect))
@@ -51,5 +69,11 @@ def render_action_fixture(webhook="configured", delivery="sent", collection="all
         stack.enter_context(patch.object(actions, "generate_golden_cross_signals_for_symbol", lambda symbol: calls.append(("signals", symbol))))
         stack.enter_context(patch.object(actions, "generate_market_report_for_symbol", report))
         render_action_feedback()
-        actions.render_actions_tab(lookup, None, settings=settings, render_schedule_status_panel=lambda _: None)
+        actions.render_actions_tab(
+            lookup,
+            None,
+            settings=settings,
+            render_schedule_status_panel=lambda _: None,
+            raw_previews=raw_previews,
+        )
     st.caption(f"가상 작업 호출 {len(calls)}회 · 실제 API·DB·Discord 호출 없음")

@@ -92,6 +92,7 @@ def main() -> None:
             schedule_status,
             settings=settings,
             render_schedule_status_panel=_render_schedule_status_panel,
+            raw_previews=snapshot.raw_previews,
         )
     elif tab == "용어 해설":
         _render_glossary_tab(service)
