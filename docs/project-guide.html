@@ -30,7 +30,7 @@ html{scroll-behavior:auto}.page-controls,.document-controls{display:flex;align-i
 </aside>
 <main id="main" tabindex="-1">
 <div class="page-controls top" hidden role="group" aria-label="안내서 페이지 이동 위"><button class="plain-button" type="button" data-page-prev aria-label="안내서 이전 페이지">이전</button><p class="page-position" data-page-position></p><button class="plain-button" type="button" data-page-next aria-label="안내서 다음 페이지">다음</button></div>
-<p class="pagination-hint">목차에서 고른 주제만 표시합니다. 이전·다음 버튼으로 이어서 읽을 수 있습니다.</p>
+<p class="pagination-hint">목차에서 고른 주제만 표시합니다. 이전·다음 버튼이나 ← · → 방향키로 페이지를 이동할 수 있습니다.</p>
 <noscript><p class="callout">JavaScript를 사용할 수 없어 전체 내용을 표시합니다. 목차의 링크로 이동할 수 있습니다.</p></noscript>
 <header class="hero guide-page" id="intro" data-page-title="안내서 첫 화면" aria-labelledby="intro-title">
 <div class="eyebrow">PROJECT FIELD GUIDE · 2026.11</div>
@@ -256,6 +256,7 @@ docker compose logs --tail=100 web scheduler</code></pre></div><p>validate-confi
   const navLinks = Array.from(document.querySelectorAll('.sidebar nav a'));
   const pageControls = Array.from(document.querySelectorAll('.page-controls'));
   let currentPage = 0;
+  let printState;
 
   const showPage = (index, moveFocus = false) => {
     currentPage = Math.max(0, Math.min(index, pages.length - 1));
@@ -294,6 +295,17 @@ docker compose logs --tail=100 web scheduler</code></pre></div><p>validate-confi
     control.querySelector('[data-page-next]').addEventListener('click', () => goToPage(currentPage + 1));
   });
   window.addEventListener('hashchange', () => routeFromHash(true));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.defaultPrevented || event.repeat || event.isComposing || printState
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = event.target;
+    if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="combobox"], [role="slider"], .table-wrap')) return;
+    const nextPage = currentPage + (event.key === 'ArrowRight' ? 1 : -1);
+    if (nextPage < 0 || nextPage >= pages.length) return;
+    event.preventDefault();
+    goToPage(nextPage);
+  });
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href^="#"]');
@@ -337,7 +349,6 @@ docker compose logs --tail=100 web scheduler</code></pre></div><p>validate-confi
   document.getElementById('document-next').addEventListener('click', () => {docPage++;renderDocuments();});
 
   document.getElementById('print-button').addEventListener('click', () => window.print());
-  let printState;
   window.addEventListener('beforeprint', () => {
     if (!printState) printState = {page: currentPage, scroll: window.scrollY, details: Array.from(document.querySelectorAll('details')).map(item => [item, item.open])};
     pages.forEach(page => {page.hidden = false;});
