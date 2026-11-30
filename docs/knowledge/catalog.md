@@ -35,6 +35,7 @@
 | D-IMPROVEMENTS | [개선 작업 색인](../operations/improvements/README.md) | index | active | 통합 · 다음 작업·우선순위·역할별 상태의 진입점 |
 | D-INDICATORS | [지표 가이드](../analysis/indicator_guide.md) | reference | active | 퀀트 · 지표 의미 |
 | D-REPORT | [리포트 가이드](../analysis/market_report_guide.md) | reference | active | 퀀트 · 기준일·출력 필드·해석 |
+| D-KIS-TOOLS | [한국투자증권 공식 도구 활용 검토](../analysis/kis_official_tools_review.md) | reference | active | 운영·통합 · 세 제공본의 역할·버전·현재 코드와의 차이·개발 계획 연결·검증 범위 |
 | D-RUNTIME | [Python·테스트](../operations/python_runtime_and_test_guide.md) | runbook | active | QA · 검증 실행법; 옛 수치는 해당 시점 기록 |
 | D-PROMPTS | [세션 프롬프트](../operations/codex_session_prompts.md) | runbook | active | 통합 · 담당 작업 시작법 |
 

@@ -25,6 +25,10 @@
 - [ ] 수집/분석/대시보드 운영 가이드
 - [x] 공유 runtime 로그 확인 가이드
 - [ ] 릴리즈/배포 방식 정리
+- [ ] **KIS01 / P2:** 별도 개발 환경의 API 검색 MCP 연결과 실행·종료·오류 안내 ([범위와 완료 조건](../operations/improvements/operations.md#kis01))
+- [ ] **KIS04 / P3:** KIS01·KIS03 이후 AI 확장 선택 도입과 기존 지침·설정 호환 검증 ([범위와 완료 조건](../operations/improvements/operations.md#kis04))
+
+공식 도구 검토와 개발 계획 문서화는 완료했고 실제 연결·설치는 대기다. [전체 순서와 착수 조건](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)을 따른다.
 
 ## 일봉 범위와 분석 준비 로그 (2026-11-02)
 

@@ -824,6 +824,13 @@ data/processed/test_reports/
 - [ ] 실거래 주문 실행
 - [ ] 리스크 관리 정책 자동화
 
+공식 도구 활용도 [개발 계획](docs/operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 등록했습니다. 아래 네 항목은 구현 대기입니다.
+
+- [ ] KIS01 / P2 — 개발용 API 검색 MCP 연결
+- [ ] KIS02 / P2 — 전략 YAML을 기존 백테스트 입력으로 변환
+- [ ] KIS03 / P3 — Lean 엔진과 동일 입력의 결과 비교
+- [ ] KIS04 / P3 — AI 확장 선택 도입과 설정 호환 검증
+
 전체 작업 현황은 아래 문서를 참고합니다.
 
 - [`docs/tasks/00_summary.md`](docs/tasks/00_summary.md)
@@ -831,11 +838,15 @@ data/processed/test_reports/
 
 ## 참고 자산
 
-초기 구현과 구조 설계 시 아래 reference를 참고합니다.
+한국투자증권에서 제공하는 다음 프로젝트를 참고·활용할 수 있습니다. 검토한 버전, 현재 코드와의 차이, 도입 조건은 [공식 도구 활용 검토](docs/analysis/kis_official_tools_review.md)에 정리했습니다.
 
-- `reference/open-trading-api/`
+| 프로젝트 | 활용 가능한 내용 | 현재 상태 |
+| --- | --- | --- |
+| [open-trading-api](https://github.com/koreainvestment/open-trading-api) | API 예제·전략 빌더·Lean 백테스터·MCP | 기존 예제 참조, KIS02·KIS03 개발 대기 |
+| [koreainvestment-mcp](https://github.com/koreainvestment/koreainvestment-mcp) | API 명세 검색과 예제 코드 찾기 | 오프라인 검색 확인, KIS01 개발 대기 |
+| [kis-ai-extensions](https://github.com/koreainvestment/kis-ai-extensions) | AI 에이전트의 전략 설계·백테스트 보조 | KIS04 개발 대기, 선행 기능·설정 호환 확인 필요 |
 
-다만 현재 프로젝트는 reference를 그대로 복사하지 않고, 필요한 기능을 분리해서 독립 프로젝트 구조로 정리하는 방향을 따릅니다.
+기존 `reference/open-trading-api/`는 참조 경로이며 저장소에 소스가 포함돼 있지 않을 수 있습니다. 필요한 기능을 현재 어댑터와 테스트에 맞춰 적용합니다. 외부 도구를 설치하거나 인증·주문을 연결한 상태를 뜻하지 않습니다.
 
 commit error test
 

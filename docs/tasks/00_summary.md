@@ -4,6 +4,12 @@
 
 문서 탐색은 [지식 홈](../README.md), 문서별 역할과 상태는 [OKF 분류표](../knowledge/catalog.md)를 기준으로 합니다. 다음 개선 작업·우선순위·진행 상태는 [개선 작업 색인](../operations/improvements/README.md)과 담당 역할 문서를 먼저 확인합니다.
 
+## 공식 도구 활용 개발 계획 (2026-11-29)
+
+사용자 요청으로 KIS01 API 검색 연결(P2), KIS02 전략 YAML 변환(P2), KIS03 Lean 결과 비교(P3), KIS04 AI 확장 선택 도입(P3)을 개발 계획에 등록했다. 네 기능은 대기 상태이며 [제공본 검토](../analysis/kis_official_tools_review.md)와 계획 문서 반영만 완료됐다.
+
+현재 계좌 연동 순서는 모의 계좌 읽기 전용 조회 → 범위가 확정된 모의 테스트 주문이다. 계좌 정보 준비를 기다리면 KIS01부터 독립 개발을 하나씩 진행할 수 있다. 전체 순서는 [개발 계획](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29), 상세 선행·완료 조건은 [운영](../operations/improvements/operations.md#kis01)과 [퀀트](../operations/improvements/quant.md#kis02), 검증 계획은 [QA](../operations/improvements/qa.md#공식-도구-연동-검증-계획-2026-11-29)를 따른다. 아래 날짜별 완료 기록은 해당 시점의 증거다.
+
 ## 현재 상태 (2026-11-26)
 
 main `4c0459e`에 KIS 모의 전용 어댑터, SQLite 주문 원장 및 읽기 전용 점검이 반영됐다. 점검 코드 커밋은 `02820cf`다. 11월 24일 로컬에서는 점검 관련 166개와 전체 기본 2,363개가 통과했다. [구현과 검증 기록](06_trading_risk.md#모의-계좌-읽기-전용-점검)

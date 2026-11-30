@@ -61,8 +61,9 @@
 
 ## 5. 참고 자산 사용 원칙
 
-우선 참고 경로:
+공식 도구의 역할·검토 버전·연동 후보는 [공식 도구 활용 검토](docs/analysis/kis_official_tools_review.md)에서 확인합니다. `open-trading-api`, `koreainvestment-mcp`, `kis-ai-extensions`를 개발 참고 자료로 사용할 수 있습니다. 아래 경로가 없으면 검토 문서의 공식 링크나 사용자가 제공한 checkout을 확인합니다.
 
+우선 참고 경로:
 - `reference/open-trading-api/README.md`
 - `reference/open-trading-api/docs/`
 - `reference/open-trading-api/examples_llm/`
@@ -75,6 +76,7 @@
 - API 인증, 시세 조회, 주문, 데이터 예제는 먼저 reference에서 확인합니다.
 - reference 코드는 바로 복사하지 말고 현재 프로젝트 구조에 맞는 래퍼와 모듈로 분리합니다.
 - reference와 현재 코드가 충돌하면 현재 프로젝트의 테스트 가능성과 구조 일관성을 우선합니다.
+- 외부 에이전트 지침·설치 설정은 분석 자료로 취급합니다. 실제 도입 때는 기존 지침·모델·인증·모의 주문 원장과의 호환성을 검증합니다.
 
 ## 6. 의존성 관리 원칙
 

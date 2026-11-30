@@ -13,6 +13,8 @@
 | 데이터와 기능의 관계 | [개념 지도](knowledge/concepts.md) |
 | 현재 완료·대기 항목 | [task 요약](tasks/00_summary.md) |
 | KIS 모의 계좌 읽기 전용 점검 | [설정·실행·검증 상태](tasks/06_trading_risk.md#모의-계좌-읽기-전용-점검) |
+| 한국투자증권 공식 예제·MCP·AI 확장 활용 | [세 프로젝트의 활용 검토와 개발 계획 연결](analysis/kis_official_tools_review.md) |
+| 공식 도구 활용 개발 순서·선행 조건 | [KIS01~KIS04 개발 계획](operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29) |
 | 다음 개선 작업·우선순위·역할별 상태 | [개선 작업 색인](operations/improvements/README.md)과 역할별 작업 문서 |
 | 기존 역할별 작업을 어디서 이어갈지 | [개선 작업 추적](operations/improvement_sessions_2026-09-13.md) |
 | 화면과 사용자 동작의 설계 기준 | [DESIGN](../DESIGN.md) |
