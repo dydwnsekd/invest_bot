@@ -1,0 +1,9 @@
+# Copying this file is optional: the helper generates the local configuration.
+# Replace PROJECT_ROOT with the absolute project directory. No credentials needed.
+[mcp_servers.kis-api-search]
+command = "PROJECT_ROOT/.venv/bin/python"
+args = ["-I", "-B", "PROJECT_ROOT/scripts/kis_api_search.py", "serve"]
+env_vars = []
+startup_timeout_sec = 30
+tool_timeout_sec = 40
+enabled_tools = ["search_auth_api", "search_domestic_stock_api", "search_domestic_bond_api", "search_domestic_futureoption_api", "search_overseas_stock_api", "search_overseas_futureoption_api", "search_elw_api", "search_etfetn_api", "read_source_code"]
