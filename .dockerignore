@@ -6,6 +6,7 @@ __pycache__
 .mypy_cache
 .ruff_cache
 .tmp
+.codex
 .docker
 .runtime
 data
@@ -14,3 +15,11 @@ logs
 config/app.yaml
 config/kis_credentials.yaml
 config/collection_schedule.yaml
+kis.yaml
+kis.yml
+kis_devlp.yaml
+kis_devlp.yml
+**/kis.yaml
+**/kis.yml
+**/kis_devlp.yaml
+**/kis_devlp.yml

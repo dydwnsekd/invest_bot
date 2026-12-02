@@ -597,6 +597,12 @@ python scripts/run_backtest.py 005930
 
 빠른 단건 CLI 확인 경로는 유지되지만, 여러 전략 비교와 현재 운영 흐름의 기준 화면은 대시보드 `백테스트` 탭입니다.
 
+인증정보 없는 KIS 골든크로스 전략 파일은 아래 명령으로 검사할 수 있습니다. 저장된 가격 CSV의 오프라인 실행·지원 범위·인증 파일과의 구분은 [KIS 전략 YAML 안내](docs/operations/kis_strategy_yaml.md)를 따릅니다. 이 경로는 API·수집·주문·운영 DB를 호출하지 않습니다.
+
+```bash
+python scripts/run_kis_backtest.py config/strategies/golden_cross.kis.yaml
+```
+
 대시보드 `백테스트` 탭 흐름:
 
 실행 후 `실행 결과 저장`을 누르면 구성 전략별 설정·입력 출처와 요약/거래를 기존 저장소에 보존합니다. `저장된 실행 이력`은 재실행 없이 당시 결과를 읽습니다. 자동 저장이나 현재 입력 양식 복원이 아니며 [G08c 계약·한계](docs/tasks/05_strategy_backtest.md#조합-설정-저장재로드-2026-11-08)를 따릅니다.
@@ -824,10 +830,10 @@ data/processed/test_reports/
 - [ ] 실거래 주문 실행
 - [ ] 리스크 관리 정책 자동화
 
-공식 도구 활용도 [개발 계획](docs/operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 등록했습니다. 아래 네 항목은 구현 대기입니다.
+공식 도구 활용도 [개발 계획](docs/operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 등록했습니다. KIS01과 KIS02 최초 범위는 구현·메인 검증을 완료했고 KIS03·KIS04는 대기입니다.
 
-- [ ] KIS01 / P2 — 개발용 API 검색 MCP 연결
-- [ ] KIS02 / P2 — 전략 YAML을 기존 백테스트 입력으로 변환
+- [x] KIS01 / P2 — 개발용 API 검색 MCP 연결 ([키 없는 실행·점검·로컬 설정](docs/operations/kis_api_search_mcp.md))
+- [x] KIS02 / P2 — 골든크로스 YAML 변환·로컬 가격 CSV 백테스트 ([지원 범위·사용법](docs/operations/kis_strategy_yaml.md))
 - [ ] KIS03 / P3 — Lean 엔진과 동일 입력의 결과 비교
 - [ ] KIS04 / P3 — AI 확장 선택 도입과 설정 호환 검증
 
@@ -842,8 +848,8 @@ data/processed/test_reports/
 
 | 프로젝트 | 활용 가능한 내용 | 현재 상태 |
 | --- | --- | --- |
-| [open-trading-api](https://github.com/koreainvestment/open-trading-api) | API 예제·전략 빌더·Lean 백테스터·MCP | 기존 예제 참조, KIS02·KIS03 개발 대기 |
-| [koreainvestment-mcp](https://github.com/koreainvestment/koreainvestment-mcp) | API 명세 검색과 예제 코드 찾기 | 오프라인 검색 확인, KIS01 개발 대기 |
+| [open-trading-api](https://github.com/koreainvestment/open-trading-api) | API 예제·전략 빌더·Lean 백테스터·MCP | KIS02 골든크로스 변환 완료, KIS03 Lean 비교 대기 |
+| [koreainvestment-mcp](https://github.com/koreainvestment/koreainvestment-mcp) | API 명세 검색과 예제 코드 찾기 | KIS01 구현·STDIO 검색/예제 수신 검증 완료 |
 | [kis-ai-extensions](https://github.com/koreainvestment/kis-ai-extensions) | AI 에이전트의 전략 설계·백테스트 보조 | KIS04 개발 대기, 선행 기능·설정 호환 확인 필요 |
 
 기존 `reference/open-trading-api/`는 참조 경로이며 저장소에 소스가 포함돼 있지 않을 수 있습니다. 필요한 기능을 현재 어댑터와 테스트에 맞춰 적용합니다. 외부 도구를 설치하거나 인증·주문을 연결한 상태를 뜻하지 않습니다.

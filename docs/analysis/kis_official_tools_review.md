@@ -4,7 +4,7 @@
 
 ## 목적과 범위
 
-제공된 세 프로젝트를 invest_bot의 수집·전략·백테스트·모의 주문 흐름과 대조한다. 아래의 **확인 사실**은 로컬 코드와 공개 안내에서 확인한 기능이고, **활용 제안**은 아직 연결하지 않은 내용이다. 이후 사용자 요청으로 KIS01~KIS04를 [개발 계획](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 대기 상태로 등록했다. 공식 예제를 참고하는 것과 프로그램·MCP를 설치하여 실행하는 것은 별도 단계다.
+제공된 세 프로젝트를 invest_bot의 수집·전략·백테스트·모의 주문 흐름과 대조한다. 아래의 **확인 사실**은 검토일 당시의 기능이고, **활용 제안**은 도입 검토 내용이다. 11월 29일 네 항목을 개발 계획에 등록했고, 12월 1일 KIS01의 별도 환경·STDIO 검색·예제 수신, 12월 2일 KIS02 골든크로스 YAML 변환·오프라인 실행을 검증했다. [현재 사용법](../operations/kis_api_search_mcp.md)과 [개발 상태](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)를 함께 읽는다.
 
 검토 당시 invest_bot은 main `60aca1f`와 기존 수집 종목 표시 작업본이다. 제공본의 기준은 다음과 같다. 로컬 checkout과 원격 main의 최신 버전 일치 여부는 확인하지 않았다.
 
@@ -19,7 +19,7 @@
 | 순위 | 활용 제안 | 우리 프로젝트에 주는 도움 | 현재 판단 |
 | --- | --- | --- | --- |
 | 1 | 공식 API 예제와 API 검색 | 모의 잔고·체결 조회, 새 수집 API의 요청·응답 확인 | 예제 참조 가능. 검색 클래스의 오프라인 검색 확인, MCP 연결 대기 |
-| 2 | `.kis.yaml` 전략 파일 | 외부 전략 빌더에서 설계한 조건을 우리 백테스트 입력으로 전달 | 변환기·지원 범위 설계 필요 |
+| 2 | `.kis.yaml` 전략 파일 | 외부 전략 빌더에서 설계한 조건을 우리 백테스트 입력으로 전달 | 12월 2일 SMA 교차 조건 변환·오프라인 실행 완료, 지원 범위 제한 |
 | 3 | Lean 백테스터로 교차 검증 | 동일 데이터·전략을 다른 엔진에서도 계산해 차이 조사 | 별도 환경과 계산 가정 대조 필요 |
 | 4 | AI 확장의 일부 작업 흐름 | 전략 설계·검색·보고서 확인을 대화형으로 보조 | 설치 범위와 기존 에이전트 설정의 호환성 확인 필요 |
 
@@ -33,7 +33,7 @@
 
 **우리 코드와의 관계.** 이미 [KIS 시세 클라이언트](../../src/invest_bot/clients/kis_client.py), [수집 작업](../../src/invest_bot/jobs/collect_market_data.py), [모의 주문 클라이언트](../../src/invest_bot/clients/kis_order_client.py)가 있다. 공식 예제의 API 경로·TR ID·필드·연속 조회 규칙을 기존 어댑터와 대조하는 방식이 가장 직접적이다. 국내외 시세·WebSocket 예제도 확장 참고 자료로 사용할 수 있지만, 해외주식 수집·저장·통화·거래일 체계는 별도 설계가 필요하다.
 
-**전략 호환 범위.** 우리 [전략 레지스트리](../../src/invest_bot/backtest/strategy_registry.py)는 7개 전략과 입력 컬럼을 명시한다. 외부 빌더와 골든크로스·모멘텀 등의 이름이 같아도 파라미터와 신호 의미의 일치를 보장하지 않는다. `.kis.yaml`의 지표·조건·AND/OR·진입/청산·리스크 설정을 우리 전략 ID·파라미터·신호 행으로 변환하고, 미지원 조건을 거절하는 어댑터가 필요하다. YAML을 바로 읽는 기능은 아직 없다. [외부 파일 스키마](https://github.com/koreainvestment/open-trading-api/blob/b0a0d33b7e5f863a8f3c6790f50adb840829c806/backtester/kis_backtest/file/schema.py)
+**전략 호환 범위.** 우리 [전략 레지스트리](../../src/invest_bot/backtest/strategy_registry.py)는 7개 전략과 입력 컬럼을 명시한다. 외부 빌더와 골든크로스·모멘텀 등의 이름이 같아도 파라미터와 신호 의미의 일치를 보장하지 않는다. `.kis.yaml`의 지표·조건·AND/OR·진입/청산·리스크 설정을 우리 전략 ID·파라미터·신호 행으로 변환하고, 미지원 조건을 거절하는 어댑터가 필요하다. 2026-12-02에는 [KIS02 변환기와 CLI](../operations/kis_strategy_yaml.md)를 추가했다. 버전 1.0의 SMA 교차 조건만 기존 골든크로스로 변환하며 활성 손절·익절·미지원 조건은 거절한다. 공식 예제를 그대로 허용하거나 Lean과 결과가 같다고 보증하지 않는다. [외부 파일 스키마](https://github.com/koreainvestment/open-trading-api/blob/b0a0d33b7e5f863a8f3c6790f50adb840829c806/backtester/kis_backtest/file/schema.py)
 
 **백테스터 활용.** 우리 [runner](../../src/invest_bot/backtest/runner.py)는 다음 종가 체결과 거래비용 없는 일별 평가를 구현한다. Lean과 비교할 때는 데이터·수정주가·준비 기간·체결 시점·거래비용·수량 규칙을 맞추고 잔여 차이를 설명해야 한다. 외부 수익률을 그대로 기존 결과와 합치지 않는다. 빌더/백테스터 UI는 Python·uv·Node가 필요하며, Lean 실행에는 Docker가 추가된다. 분리된 환경에서 비교하고, 기본 빌더 포트 8000은 우리 웹 기본 포트와 충돌 여부를 확인한다. [외부 백테스터](https://github.com/koreainvestment/open-trading-api/tree/main/backtester)
 
