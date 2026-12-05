@@ -1,0 +1,30 @@
+# Strategy definition only. Never add keys, tokens or account information here.
+version: "1.0"
+metadata:
+  name: "SMA 골든/데드 크로스 — 교차 조건만"
+  description: "기존 invest_bot 엔진용. 손절·익절·트레일링 기능은 비활성화."
+strategy:
+  id: sma_crossover
+  category: trend
+  params:
+    fast_period: {default: 5, min: 2, max: 30, type: int}
+    slow_period: {default: 20, min: 3, max: 120, type: int}
+  indicators:
+    - id: sma
+      alias: fast
+      params: {period: $fast_period}
+    - id: sma
+      alias: slow
+      params: {period: $slow_period}
+  entry:
+    logic: AND
+    conditions:
+      - {indicator: fast, operator: cross_above, compare_to: slow}
+  exit:
+    logic: OR
+    conditions:
+      - {indicator: fast, operator: cross_below, compare_to: slow}
+risk:
+  stop_loss: {enabled: false}
+  take_profit: {enabled: false}
+  trailing_stop: {enabled: false}
