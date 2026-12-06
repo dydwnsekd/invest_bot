@@ -67,7 +67,7 @@ API로 수집한 자료를 사용할 수 있지만 자료 수집과 백테스트
 
 ## 계산 가정과 검증
 
-교차는 기존 `GoldenCrossStrategy`의 엄격한 부등호를 따른다. 이전 평균이 같았거나 현재 평균이 같은 경우 교차로 보지 않는다. 매매는 다음 행의 종가, 마지막 보유분은 최종 종가로 청산하며 비용·세금·슬리피지·배당은 반영하지 않는다. 외부 엔진과의 동일성은 아직 검증하지 않았고 [KIS03](improvements/quant.md#kis03)에서 비교한다.
+교차는 기존 `GoldenCrossStrategy`의 엄격한 부등호를 따른다. 이전 평균이 같았거나 현재 평균이 같은 경우 교차로 보지 않는다. 매매는 다음 행의 종가, 마지막 보유분은 최종 종가로 청산하며 비용·세금·슬리피지·배당은 반영하지 않는다. 2026-12-06 [KIS03](lean_backtest_comparison.md)에서 고정 Lean 이미지의 8가상 사례를 비교했다. 신호·거래는 일치했고 정수 수량의 잔액에 따른 평가 차이는 따로 설명했다. 모든 입력·외부 프리셋의 동일성을 보장하지 않는다.
 
 [변환기](../../src/invest_bot/backtest/kis_strategy.py) · [실행 작업](../../src/invest_bot/jobs/run_kis_backtest.py) · [회귀 테스트](../../tests/test_kis_strategy_file.py)
 

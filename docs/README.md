@@ -16,6 +16,7 @@
 | 한국투자증권 공식 예제·MCP·AI 확장 활용 | [세 프로젝트의 활용 검토와 개발 계획 연결](analysis/kis_official_tools_review.md) |
 | 공식 도구 활용 개발 순서·선행 조건 | [KIS01~KIS04 개발 계획](operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29) |
 | 개발용 API 검색 MCP의 준비·실행·Git 관리 | [인증정보 없는 실행·연결 안내](operations/kis_api_search_mcp.md) |
+| Lean·기존 엔진 비교·실행 조건·결과 해석 | [고정 이미지·수량 차이·완료 기준](operations/lean_backtest_comparison.md) |
 | KIS 전략 파일 검사·저장 가격 CSV 백테스트 | [지원 YAML·사용법·인증 파일 구분](operations/kis_strategy_yaml.md) |
 | 다음 개선 작업·우선순위·역할별 상태 | [개선 작업 색인](operations/improvements/README.md)과 역할별 작업 문서 |
 | 기존 역할별 작업을 어디서 이어갈지 | [개선 작업 추적](operations/improvement_sessions_2026-09-13.md) |

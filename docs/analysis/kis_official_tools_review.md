@@ -14,6 +14,10 @@
 | kis-ai-extensions | `104b87a8f0c2cd4c9e8073efa3de6ae46ff776a6` | [공식 저장소](https://github.com/koreainvestment/kis-ai-extensions) |
 | koreainvestment-mcp | `0d32fcd5e65024376da94860cf3f8f11456afebc` | [공식 저장소](https://github.com/koreainvestment/koreainvestment-mcp) |
 
+## 현재 적용 보완 (2026-12-06)
+
+[KIS03 단일 전략 비교](../operations/lean_backtest_comparison.md)를 구현해 고정 Linux arm64 Lean 2.5.0.0에서 가상 8사례를 실행했다. 신호·거래는 모두 일치했으며 정수 수량·현금 잔액의 평가 차이는 분리해 설명했다. 기존 퀀트 검토와 QA 독립 검증을 순차 완료했다. 공식 코드 생성기·전체 프리셋·실제 계좌 실행을 통합한 상태는 아니다. 아래 표의 외부 엔진 확장은 이 최초 범위를 넘어서는 제안으로 읽는다.
+
 ## 먼저 볼 활용 방향
 
 | 순위 | 활용 제안 | 우리 프로젝트에 주는 도움 | 현재 판단 |

@@ -9,9 +9,9 @@
 ## 공식 도구 연동 개발 계획 (2026-11-29)
 
 - [x] **KIS02 / P2:** 2026-12-02 골든크로스 YAML을 기존 전략·기간으로 변환하고 오프라인 CSV 실행 구현. 동일 신호·미지원 조건 거절 검증. [지원 범위·사용법](../operations/kis_strategy_yaml.md)
-- [ ] **KIS03 / P3:** KIS02 이후 동일 자료·계산 가정으로 Lean과 기존 runner의 거래·평가곡선을 비교.
+- [x] **KIS03 / P3:** 2026-12-06 고정 Linux arm64 Lean 이미지에서 골든크로스 8가상 사례·거래/평가 비교·독립 QA 완료. [사용법·수량 차이](../operations/lean_backtest_comparison.md)
 
-KIS02는 최초 범위의 메인 검증을 완료했고 KIS03은 대기다. 별도 독립 QA·실제 계좌·외부 엔진은 미검증이다. 세부 구현·완료 기준은 [퀀트 작업 문서](../operations/improvements/quant.md#공식-도구-연동-개발-계획-2026-11-29), 전체 순서는 [개발 계획](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)을 따른다.
+KIS02는 최초 범위의 메인 검증, KIS03은 별도 Lean 실제 실행과 독립 QA를 완료했다. 실제 계좌·다른 엔진 버전/플랫폼·공식 프리셋 전체는 미검증이다. 세부 구현·완료 기준은 [퀀트 작업 문서](../operations/improvements/quant.md#공식-도구-연동-개발-계획-2026-11-29), 전체 순서는 [개발 계획](../operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)을 따른다.
 
 ## 완료된 항목
 

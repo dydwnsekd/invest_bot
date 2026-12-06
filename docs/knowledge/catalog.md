@@ -36,6 +36,7 @@
 | D-INDICATORS | [지표 가이드](../analysis/indicator_guide.md) | reference | active | 퀀트 · 지표 의미 |
 | D-REPORT | [리포트 가이드](../analysis/market_report_guide.md) | reference | active | 퀀트 · 기준일·출력 필드·해석 |
 | D-KIS-TOOLS | [한국투자증권 공식 도구 활용 검토](../analysis/kis_official_tools_review.md) | reference | active | 운영·통합 · 세 제공본의 역할·버전·현재 코드와의 차이·개발 계획 연결·검증 범위 |
+| D-LEAN-COMPARE | [Lean 백테스트 비교](../operations/lean_backtest_comparison.md) | runbook | active | 퀀트·QA · 고정 엔진·오프라인 비교·수량 차이·실행/보고 완료 경계 |
 | D-KIS-YAML | [KIS 전략 YAML](../operations/kis_strategy_yaml.md) | runbook | active | 퀀트 · 지원 파일 계약·오프라인 실행·입력 해시·계산 가정·인증 파일 구분 |
 | D-KIS-SEARCH | [KIS 개발용 API 검색 MCP](../operations/kis_api_search_mcp.md) | runbook | active | 운영 · 고정 버전·별도 환경·키 없는 STDIO 실행·검색/예제 점검·로컬 Codex 설정·Git 제외 |
 | D-RUNTIME | [Python·테스트](../operations/python_runtime_and_test_guide.md) | runbook | active | QA · 검증 실행법; 옛 수치는 해당 시점 기록 |

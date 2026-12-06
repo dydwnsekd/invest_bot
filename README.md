@@ -830,11 +830,11 @@ data/processed/test_reports/
 - [ ] 실거래 주문 실행
 - [ ] 리스크 관리 정책 자동화
 
-공식 도구 활용도 [개발 계획](docs/operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 등록했습니다. KIS01과 KIS02 최초 범위는 구현·메인 검증을 완료했고 KIS03·KIS04는 대기입니다.
+공식 도구 활용도 [개발 계획](docs/operations/improvements/README.md#공식-도구-활용을-포함한-개발-계획-2026-11-29)에 등록했습니다. KIS01~KIS03 최초 범위는 구현·검증을 완료했고 KIS04는 대기입니다.
 
 - [x] KIS01 / P2 — 개발용 API 검색 MCP 연결 ([키 없는 실행·점검·로컬 설정](docs/operations/kis_api_search_mcp.md))
 - [x] KIS02 / P2 — 골든크로스 YAML 변환·로컬 가격 CSV 백테스트 ([지원 범위·사용법](docs/operations/kis_strategy_yaml.md))
-- [ ] KIS03 / P3 — Lean 엔진과 동일 입력의 결과 비교
+- [x] KIS03 / P3 — 고정 Lean 이미지·가상 자료의 결과 비교·독립 QA ([실행·가정·결과](docs/operations/lean_backtest_comparison.md))
 - [ ] KIS04 / P3 — AI 확장 선택 도입과 설정 호환 검증
 
 전체 작업 현황은 아래 문서를 참고합니다.
@@ -848,7 +848,7 @@ data/processed/test_reports/
 
 | 프로젝트 | 활용 가능한 내용 | 현재 상태 |
 | --- | --- | --- |
-| [open-trading-api](https://github.com/koreainvestment/open-trading-api) | API 예제·전략 빌더·Lean 백테스터·MCP | KIS02 골든크로스 변환 완료, KIS03 Lean 비교 대기 |
+| [open-trading-api](https://github.com/koreainvestment/open-trading-api) | API 예제·전략 빌더·Lean 백테스터·MCP | KIS02 변환·KIS03 단일 전략 Lean 비교 완료 |
 | [koreainvestment-mcp](https://github.com/koreainvestment/koreainvestment-mcp) | API 명세 검색과 예제 코드 찾기 | KIS01 구현·STDIO 검색/예제 수신 검증 완료 |
 | [kis-ai-extensions](https://github.com/koreainvestment/kis-ai-extensions) | AI 에이전트의 전략 설계·백테스트 보조 | KIS04 개발 대기, 선행 기능·설정 호환 확인 필요 |
 
