@@ -13,7 +13,8 @@ from dataclasses import dataclass
 
 INSPECT_FORMAT = (
     "{{.Id}}|{{.State.Status}}|{{.State.ExitCode}}|{{.RestartCount}}|"
-    "{{.State.StartedAt}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}"
+    "{{.State.StartedAt}}|"
+    '{{if index .State "Health"}}{{index (index .State "Health") "Status"}}{{else}}none{{end}}'
 )
 CHECK_RESPONSE = "invest-bot-readiness-check-v1"
 # Executed inside the selected web container. No app entry point or job is imported.

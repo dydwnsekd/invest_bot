@@ -38,6 +38,8 @@ G08a의 일반 collector를 공유하며, 새 결과의 `collection_finished`에
 
 ## 시작 후 준비 확인 (2026-10-31)
 
+2026-12-07 실제 배포에서 healthcheck가 없는 컨테이너의 Docker 상태 필드 생략을 재현하고 `index` 조회로 보완했다. 관련 265개와 실제 네 서비스 상태 조회가 통과했다. [현재 운영 검증 기록](../operations/improvements/operations.md#실제-docker-상태검사-보완-2026-12-07)을 따르며 아래 10월 검증 수치·미검증 범위는 당시 기록이다.
+
 [G07b](../operations/improvements/operations.md#g07b)를 지정 모의 범위에서 완료했다. 기준은 main `74137bd` + 미커밋 후보이며 신규 기능111개·독립160개, 관련341 passed와 최종 후보 기본1593 passed / 2 deselected / 36 warnings다. G07a는 코드 `00c5a9f`·문서 `74137bd`로 반영됐고 아래10월29일 절의 커밋 전 표시는 당시 기록이다. 기존 운영 → 기존 QA → 메인 순서로 기존 세션을 재사용해 구현·독립 검증·원본 통합을 완료했다.
 
 완료 기준은 시작 단계의 유한 deadline, migration 정상 완료, 실제 web health HTTP 응답과 scheduler의 관찰 구간 안정성이다. 시작 명령 자체·상태 조회·HTTP probe가 멈추는 경우도 제한 시간에 포함한다. web 서버 health와 전체 앱/데이터 준비, scheduler process 안정성과 수집 성공의 범위를 구분한다. 실패 시 단계와 비정상 종료를 제공하며 자동 서비스 정리나 추가 수집을 하지 않는다.
