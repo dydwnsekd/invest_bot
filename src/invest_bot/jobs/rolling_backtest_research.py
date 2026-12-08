@@ -19,8 +19,8 @@ from invest_bot.backtest.adapters import build_strategy_signal_rows
 from invest_bot.backtest.combination import combine_strategy_signal_rows, resolve_backtest_combination_settings
 from invest_bot.backtest.dates import require_unique_trading_dates
 from invest_bot.backtest.parameters import default_backtest_parameters
-from invest_bot.backtest.strategy_registry import BACKTEST_STRATEGY_IDS, DAILY_PRICES_INDICATORS, INVESTOR_DAILY
-from invest_bot.jobs.backtest_comparison import INITIAL_EQUITY, REPORT_SYMBOLS, normalize_investor_summary, run_comparison
+from invest_bot.backtest.strategy_registry import DAILY_PRICES_INDICATORS, INVESTOR_DAILY
+from invest_bot.jobs.backtest_comparison import INITIAL_EQUITY, REPORT_SYMBOLS, REPORT_STRATEGY_IDS, normalize_investor_summary, run_comparison
 
 NAMES = {'golden-cross':'골든크로스','rsi':'RSI','trend-filter':'추세 필터','mean-reversion':'평균회귀','disparity':'이격도','momentum':'모멘텀','investor-flow-custom':'수급 결합'}
 SINGLE_RULES = {
@@ -37,7 +37,7 @@ MIN_ELIGIBLE_ROWS = 240
 
 
 def candidate_models():
-    models = [dict(id=s,name=NAMES[s],type='single',mode='single',components={s:1.0},rules=SINGLE_RULES[s],parameters={s:default_backtest_parameters(s)},includes_flow=s=='investor-flow-custom') for s in BACKTEST_STRATEGY_IDS]
+    models = [dict(id=s,name=NAMES[s],type='single',mode='single',components={s:1.0},rules=SINGLE_RULES[s],parameters={s:default_backtest_parameters(s)},includes_flow=s=='investor-flow-custom') for s in REPORT_STRATEGY_IDS]
     presets = [
         ('mix-mt-and','모멘텀·추세 AND','and',{'momentum':1,'trend-filter':1}),
         ('mix-mt-or','모멘텀·추세 OR','or',{'momentum':1,'trend-filter':1}),
@@ -45,7 +45,7 @@ def candidate_models():
         ('mix-mt-exit-any','모멘텀·추세 진입합의/청산우선','entry_agreement_exit_any',{'momentum':1,'trend-filter':1}),
         ('mix-mtf-weighted','모멘텀·추세·수급 2:1:1 투표','weighted',{'momentum':2,'trend-filter':1,'investor-flow-custom':1}),
         ('mix-mtf-exit-any','모멘텀·추세·수급 진입합의/청산우선','entry_agreement_exit_any',{'momentum':1,'trend-filter':1,'investor-flow-custom':1}),
-        ('mix-unique6-weighted','중복 배제 6전략 동일 투표','weighted',{s:1 for s in BACKTEST_STRATEGY_IDS if s!='disparity'}),
+        ('mix-unique6-weighted','중복 배제 6전략 동일 투표','weighted',{s:1 for s in REPORT_STRATEGY_IDS if s!='disparity'}),
         ('capital-mr-50','모멘텀·RSI 50:50 자금분할','capital',{'momentum':.5,'rsi':.5}),
         ('capital-mtr-40','모멘텀·추세·RSI 40:40:20 자금분할','capital',{'momentum':.4,'trend-filter':.4,'rsi':.2}),
         ('capital-mt-50','모멘텀·추세 50:50 자금분할','capital',{'momentum':.5,'trend-filter':.5}),
@@ -127,7 +127,7 @@ def signal_mix(frames, model):
 
 def build_signal_models(indicators, investor, models):
     datasets={DAILY_PRICES_INDICATORS:indicators,INVESTOR_DAILY:investor}
-    frames={s:build_strategy_signal_rows(s,datasets) for s in BACKTEST_STRATEGY_IDS}
+    frames={s:build_strategy_signal_rows(s,datasets) for s in REPORT_STRATEGY_IDS}
     if not frames['mean-reversion'].signal.equals(frames['disparity'].signal):
         raise ValueError('Expected equivalent default mean-reversion/disparity signals')
     for model in models:

@@ -44,12 +44,19 @@ def test_registry_contains_exact_backtest_strategy_ids_and_contracts() -> None:
         "disparity",
         "momentum",
         "investor-flow-custom",
+        "golden-cross-trend",
     )
     assert set(BACKTEST_STRATEGY_SPECS) == set(BACKTEST_STRATEGY_IDS)
 
     golden_cross = BACKTEST_STRATEGY_SPECS["golden-cross"]
     assert golden_cross.required_columns[DAILY_PRICES_INDICATORS] == ("date", "close", "ma_5", "ma_20")
     assert golden_cross.derived_fields == ("prev_ma_5", "prev_ma_20")
+
+    filtered = BACKTEST_STRATEGY_SPECS["golden-cross-trend"]
+    assert filtered.strategy_name == "Golden Cross + Trend Filter"
+    assert filtered.required_datasets == (DAILY_PRICES_INDICATORS,)
+    assert filtered.required_columns[DAILY_PRICES_INDICATORS] == ("date", "close")
+    assert "signal_source_dataset" not in filtered.provenance_needs
 
     investor_flow = BACKTEST_STRATEGY_SPECS["investor-flow-custom"]
     assert investor_flow.required_datasets == (DAILY_PRICES_INDICATORS, INVESTOR_DAILY)

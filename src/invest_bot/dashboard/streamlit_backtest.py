@@ -223,14 +223,20 @@ def render_backtest_tab(
         if action_columns[0].button("준비 실행", width="stretch", type="primary"):
             _run_prepare_action(selected_items, int(lookback_days))
         if action_columns[1].button("백테스트 실행", width="stretch"):
-            _run_backtest_action(
-                selected_items=selected_items,
-                selected_strategy_ids=selected_strategy_ids,
-                loaded_inputs=loaded_inputs,
-                strategy_parameters=parameter_settings,
-                combination_settings=combination_settings,
-                preparation_period=collection_period,
-            )
+            if parameter_errors or combination_errors:
+                st.session_state.pop(BACKTEST_RESULTS_KEY, None)
+                st.session_state[BACKTEST_BLOCKED_REASONS_KEY] = parameter_errors + combination_errors
+                set_action_message("백테스트 실행 차단: 실험 설정과 전략 조합의 오류를 먼저 수정해 주세요.", "warning")
+                st.rerun()
+            else:
+                _run_backtest_action(
+                    selected_items=selected_items,
+                    selected_strategy_ids=selected_strategy_ids,
+                    loaded_inputs=loaded_inputs,
+                    strategy_parameters=parameter_settings,
+                    combination_settings=combination_settings,
+                    preparation_period=collection_period,
+                )
 
     history_results = _render_backtest_history_panel(service)
     if isinstance(history_results, dict):
@@ -333,6 +339,14 @@ def _render_backtest_parameter_panel(
     stored_settings = current_settings if isinstance(current_settings, dict) else {}
     resolved_settings: dict[str, dict[str, float]] = {}
     errors: list[str] = []
+
+    if "golden-cross-trend" in selected_strategy_ids:
+        st.info(
+            "Golden Cross + Trend Filter는 골든크로스 매수에만 장기 추세선 조건을 적용합니다. "
+            "종가가 추세선보다 높아야 매수하며, 데드크로스 매도는 추세선과 무관하게 유지합니다. "
+            "입력 종가로 이동평균을 다시 계산하므로 추세선 준비 전에는 신규 매수를 보류합니다. "
+            "기존 골든크로스는 저장된 이동평균·신호를 사용할 수 있으므로 비교할 때 입력 기간과 준비 구간도 확인하세요."
+        )
 
     for strategy_id in selected_strategy_ids:
         definitions = list_backtest_parameter_definitions(strategy_id)
@@ -960,6 +974,7 @@ def _build_input_sources_for_strategy(
     inputs: LoadedBacktestInputs,
     parameters: dict[str, float],
 ) -> BacktestInputSources:
+    indicator_prices_only = strategy_id == "golden-cross-trend"
     uses_saved_golden_cross_signal = (
         strategy_id == "golden-cross"
         and is_default_backtest_parameters(strategy_id, parameters)
@@ -972,10 +987,10 @@ def _build_input_sources_for_strategy(
         indicator_source_filename=inputs.indicator.filename,
         signal_source_dataset=GOLDEN_CROSS_SIGNALS if uses_saved_golden_cross_signal else None,
         signal_source_filename=inputs.golden_cross_signal.filename if uses_saved_golden_cross_signal else None,
-        investor_source_dataset=INVESTOR_DAILY,
-        investor_source_filename=inputs.investor.filename,
-        price_source_dataset="daily_prices",
-        price_source_filename=inputs.price.filename,
+        investor_source_dataset=None if indicator_prices_only else INVESTOR_DAILY,
+        investor_source_filename=None if indicator_prices_only else inputs.investor.filename,
+        price_source_dataset=None if indicator_prices_only else "daily_prices",
+        price_source_filename=None if indicator_prices_only else inputs.price.filename,
     )
 
 

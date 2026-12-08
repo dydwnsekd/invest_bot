@@ -15,11 +15,16 @@ from invest_bot.backtest.dates import require_unique_trading_dates
 from invest_bot.backtest.parameters import default_backtest_parameters
 from invest_bot.backtest.persistence import BacktestInputSources, build_context, build_output_filename, enrich_summary, enrich_trades, BACKTEST_SUMMARY_OUTPUT, BACKTEST_TRADES_OUTPUT
 from invest_bot.backtest.runner import DEFAULT_BACKTEST_RUNNER, build_daily_mark_to_market_equity_curve
-from invest_bot.backtest.strategy_registry import BACKTEST_STRATEGY_IDS, DAILY_PRICES_INDICATORS, INVESTOR_DAILY
+from invest_bot.backtest.strategy_registry import DAILY_PRICES_INDICATORS, INVESTOR_DAILY
 from invest_bot.db.frame_storage import DbFrameStorage
 
 INITIAL_EQUITY = 1_000_000.0
 REPORT_SYMBOLS = ('005930','000660','005380','005385','000270','373220','207940','068270','035420','035720','105560','055550','005490','329180','012450','006400')
+# Preserve the seven-strategy scope of the 2026-10-13 research snapshot.
+REPORT_STRATEGY_IDS = (
+    'golden-cross', 'rsi', 'trend-filter', 'mean-reversion',
+    'disparity', 'momentum', 'investor-flow-custom',
+)
 
 
 def comparison_context(symbol, sid, name, price_filename, investor_filename, period, now):
@@ -133,7 +138,7 @@ def main():
     summaries=[]; curves=[]; bundles=[]
     for symbol,(indicators,signals,investor,filename,inv_name,name) in inputs.items():
         datasets={DAILY_PRICES_INDICATORS:indicators,GOLDEN_CROSS_SIGNALS:signals,INVESTOR_DAILY:investor}
-        rows_by_strategy={sid:build_strategy_signal_rows(sid,datasets) for sid in BACKTEST_STRATEGY_IDS}
+        rows_by_strategy={sid:build_strategy_signal_rows(sid,datasets) for sid in REPORT_STRATEGY_IDS}
         assert rows_by_strategy['mean-reversion']['signal'].equals(rows_by_strategy['disparity']['signal']),symbol
         for period,start in [('full',None),('common_ready',common_start)]:
             period_curves={}
@@ -158,7 +163,7 @@ def main():
             bundles.append({'symbol':symbol,'name':name,'evaluation_period':period,'curves':period_curves,'benchmark_curve':[[str(r['date'].date()),float(r['equity_return_pct'])] for _,r in benchmark.iterrows()]})
         print(json.dumps({'symbol':symbol,'name':name,'strategies':7,'periods':2,'status':'completed'},ensure_ascii=False),flush=True)
     portfolios=portfolio_comparison(curves,summaries)
-    payload={'generated_at':str(now),'comparison_run_id':summaries[0]['run_group_id'],'full_start':str(next(iter(inputs.values()))[0].iloc[0]['date'].date()),'common_start':str(common_start.date()),'end_date':str(args.as_of),'full_rows':len(next(iter(inputs.values()))[0]),'common_rows':len(next(iter(inputs.values()))[0][lambda f:f['date']>=common_start]),'initial_equity':INITIAL_EQUITY,'summaries':summaries,'portfolio_summaries':portfolios,'bundles':bundles,'assumptions':{'fees':0,'tax':0,'slippage':0,'dividends':False,'fractional_shares':True,'cash_interest':0,'execution':'next close; terminal positions liquidated at final close','benchmark':'adjusted-price buy-and-hold, not brokerage realized return','point_in_time_investor_publication_verified':False},'strategy_parameters':{s:default_backtest_parameters(s) for s in BACKTEST_STRATEGY_IDS}}
+    payload={'generated_at':str(now),'comparison_run_id':summaries[0]['run_group_id'],'full_start':str(next(iter(inputs.values()))[0].iloc[0]['date'].date()),'common_start':str(common_start.date()),'end_date':str(args.as_of),'full_rows':len(next(iter(inputs.values()))[0]),'common_rows':len(next(iter(inputs.values()))[0][lambda f:f['date']>=common_start]),'initial_equity':INITIAL_EQUITY,'summaries':summaries,'portfolio_summaries':portfolios,'bundles':bundles,'assumptions':{'fees':0,'tax':0,'slippage':0,'dividends':False,'fractional_shares':True,'cash_interest':0,'execution':'next close; terminal positions liquidated at final close','benchmark':'adjusted-price buy-and-hold, not brokerage realized return','point_in_time_investor_publication_verified':False},'strategy_parameters':{s:default_backtest_parameters(s) for s in REPORT_STRATEGY_IDS}}
     (folder/'comparison.json').write_text(json.dumps(payload,ensure_ascii=False,default=str).replace(': NaN',': null'))
     pd.DataFrame(summaries).to_csv(folder/'comparison_summary.csv',index=False)
     pd.DataFrame([{k:v for k,v in p.items() if k!='history'} for p in portfolios]).to_csv(folder/'portfolio_summary.csv',index=False)

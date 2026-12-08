@@ -9,6 +9,7 @@ import pandas as pd
 from invest_bot.strategy import (
     DisparityStrategy,
     GoldenCrossStrategy,
+    GoldenCrossTrendStrategy,
     InvestorFlowCustomStrategy,
     MeanReversionStrategy,
     MomentumStrategy,
@@ -54,6 +55,7 @@ class BacktestStrategyAdapterRegistry:
     def __init__(self) -> None:
         self._adapters: dict[str, AdapterFn] = {
             "golden-cross": _adapt_golden_cross,
+            "golden-cross-trend": _adapt_golden_cross_trend,
             "rsi": _adapt_rsi,
             "trend-filter": _adapt_trend_filter,
             "mean-reversion": _adapt_mean_reversion,
@@ -149,6 +151,25 @@ def _adapt_golden_cross(
     return result
 
 
+def _adapt_golden_cross_trend(
+    datasets: Mapping[str, pd.DataFrame | None],
+    spec: BacktestStrategySpec,
+    parameters: Mapping[str, float],
+) -> pd.DataFrame:
+    frame = _prepare_price_frame(datasets[DAILY_PRICES_INDICATORS])
+    frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
+    columns = []
+    for key in ("short_window", "long_window", "trend_window"):
+        period = int(parameters[key])
+        column = f"ma_{period}"
+        frame[column] = frame["close"].rolling(period, min_periods=period).mean()
+        columns.append(column)
+    short_column, long_column, trend_column = columns
+    frame[f"prev_{short_column}"] = frame[short_column].shift(1)
+    frame[f"prev_{long_column}"] = frame[long_column].shift(1)
+    return _apply_row_strategy(frame, spec, GoldenCrossTrendStrategy(short_column, long_column, trend_column))
+
+
 def _adapt_rsi(datasets: Mapping[str, pd.DataFrame | None], spec: BacktestStrategySpec, parameters: Mapping[str, float]) -> pd.DataFrame:
     return _apply_row_strategy(
         _prepare_price_frame(datasets[DAILY_PRICES_INDICATORS]),
@@ -208,7 +229,7 @@ def _adapt_investor_flow(
     return _apply_row_strategy(merged, spec, InvestorFlowCustomStrategy())
 
 
-def _apply_row_strategy(frame: pd.DataFrame, spec: BacktestStrategySpec, strategy: RSIStrategy | TrendFilterStrategy | MeanReversionStrategy | DisparityStrategy | MomentumStrategy | InvestorFlowCustomStrategy) -> pd.DataFrame:
+def _apply_row_strategy(frame: pd.DataFrame, spec: BacktestStrategySpec, strategy: GoldenCrossTrendStrategy | RSIStrategy | TrendFilterStrategy | MeanReversionStrategy | DisparityStrategy | MomentumStrategy | InvestorFlowCustomStrategy) -> pd.DataFrame:
     result = frame.copy()
     result["strategy_id"] = spec.strategy_id
     result["strategy_name"] = spec.strategy_name

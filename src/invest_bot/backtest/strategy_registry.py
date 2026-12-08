@@ -113,6 +113,14 @@ _STRATEGY_SPECS: dict[str, BacktestStrategySpec] = {
         provenance_needs=PRICE_PROVENANCE + INVESTOR_PROVENANCE,
         date_column_aliases={INVESTOR_DAILY: ("date", "trade_date")},
     ),
+    "golden-cross-trend": BacktestStrategySpec(
+        strategy_id="golden-cross-trend",
+        strategy_name="Golden Cross + Trend Filter",
+        required_datasets=(DAILY_PRICES_INDICATORS,),
+        required_columns={DAILY_PRICES_INDICATORS: ("date", "close")},
+        derived_fields=("ma_5", "ma_20", "ma_60", "prev_ma_5", "prev_ma_20"),
+        provenance_needs=PRICE_PROVENANCE,
+    ),
 }
 
 BACKTEST_STRATEGY_SPECS: Mapping[str, BacktestStrategySpec] = MappingProxyType(_STRATEGY_SPECS)

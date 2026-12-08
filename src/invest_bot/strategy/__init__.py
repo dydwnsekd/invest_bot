@@ -3,6 +3,7 @@
 from .base import Signal, Strategy, StrategyResult
 from .disparity import DisparityStrategy
 from .golden_cross import GoldenCrossStrategy
+from .golden_cross_trend import GoldenCrossTrendStrategy
 from .investor_flow import InvestorFlowCustomStrategy
 from .mean_reversion import MeanReversionStrategy
 from .momentum import MomentumStrategy
@@ -14,6 +15,7 @@ __all__ = [
     "Strategy",
     "StrategyResult",
     "GoldenCrossStrategy",
+    "GoldenCrossTrendStrategy",
     "DisparityStrategy",
     "InvestorFlowCustomStrategy",
     "RSIStrategy",

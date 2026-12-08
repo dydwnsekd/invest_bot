@@ -39,6 +39,11 @@ STRATEGY_PARAMETER_DEFINITIONS: Mapping[str, tuple[BacktestParameterDefinition, 
         BacktestParameterDefinition("buy_above", "매수 모멘텀 기준", "모멘텀이 이 값 이상일 때 매수 신호를 냅니다.", 10, 1, 40, 1),
         BacktestParameterDefinition("sell_below", "매도 모멘텀 기준", "모멘텀이 이 값 이하일 때 매도 신호를 냅니다.", -10, -40, -1, 1),
     ),
+    "golden-cross-trend": (
+        BacktestParameterDefinition("short_window", "단기 이동평균 기간", "엄격한 골든크로스·데드크로스의 단기 평균입니다.", 5, 2, 30, 1),
+        BacktestParameterDefinition("long_window", "장기 이동평균 기간", "단기 평균과 비교하는 교차 기준입니다.", 20, 3, 120, 1),
+        BacktestParameterDefinition("trend_window", "매수 추세 이동평균 기간", "신규 매수만 종가가 이 평균보다 높을 때 허용합니다. 매도는 제한하지 않습니다.", 60, 4, 250, 1),
+    ),
 }
 
 
@@ -93,11 +98,16 @@ def format_backtest_parameters(strategy_id: str, values: Mapping[str, object] | 
 
 
 def _validate_parameter_relationships(strategy_id: str, values: Mapping[str, float]) -> None:
-    if strategy_id == "golden-cross":
+    if strategy_id in {"golden-cross", "golden-cross-trend"}:
         if not values["short_window"].is_integer() or not values["long_window"].is_integer():
             raise ValueError("이동평균 기간은 정수로 입력해 주세요.")
         if values["short_window"] >= values["long_window"]:
             raise ValueError("단기 이동평균 기간은 장기 이동평균 기간보다 짧아야 합니다.")
+    if strategy_id == "golden-cross-trend":
+        if not values["trend_window"].is_integer():
+            raise ValueError("매수 추세 이동평균 기간은 정수로 입력해 주세요.")
+        if values["long_window"] >= values["trend_window"]:
+            raise ValueError("장기 이동평균 기간은 매수 추세 이동평균 기간보다 짧아야 합니다.")
     if strategy_id in {"rsi", "mean-reversion", "disparity"}:
         buy_key, sell_key = {
             "rsi": ("buy_threshold", "sell_threshold"),
