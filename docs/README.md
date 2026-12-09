@@ -22,6 +22,7 @@
 | 기존 역할별 작업을 어디서 이어갈지 | [개선 작업 추적](operations/improvement_sessions_2026-09-13.md) |
 | 화면과 사용자 동작의 설계 기준 | [DESIGN](../DESIGN.md) |
 | 지표·리포트 값의 의미 | [지표 가이드](analysis/indicator_guide.md), [리포트 가이드](analysis/market_report_guide.md) |
+| 골든크로스에 매수 추세 조건을 더해 비교하기 | [규칙·설정·웹 사용법](strategies/golden_cross_trend.md) |
 | 구현된 전략과 백테스트 규칙 | [전략·백테스트 현황](tasks/05_strategy_backtest.md) |
 | 명시적 기간의 가격·수급 보충 수집 | [장기 보충 수집과 검증 범위](tasks/02_data_collection.md#장기-보충-수집-2026-10-13) |
 | 전략별 매수 후 보유 비교·슬라이딩 혼합 연구 | [현재 백테스트 workflow](tasks/05_strategy_backtest.md#현재-백테스트-workflow) |
@@ -103,7 +104,7 @@ docs/archive/README.md     기존 위치에 보존한 과거 기록 안내
 docs/analysis/             지표·리포트 의미
 docs/architecture/         구조·계약·설계안 (상태는 등록부 참조)
 docs/operations/           운영·작업 인계·검증 기록
-docs/strategies/            전략 후보·설계 배경
+docs/strategies/            전략 규칙·후보·설계 배경
 docs/tasks/                 현재 기능 상태와 잔여 작업
 ```
 

@@ -625,9 +625,10 @@ python scripts/run_kis_backtest.py config/strategies/golden_cross.kis.yaml
   - 저장된 실행 이력 재불러오기
   - 복수 전략 조합 결과와 다종목 포트폴리오 집계
 
-포함 전략 adapter/registry 7종:
+포함 전략 adapter/registry 8종:
 
 - `golden-cross`
+- `golden-cross-trend` — 매수에만 장기 추세 필터 적용 ([규칙·웹 비교](docs/strategies/golden_cross_trend.md))
 - `rsi`
 - `trend-filter`
 - `mean-reversion`
@@ -802,7 +803,7 @@ data/processed/test_reports/
 - [x] 골든크로스 전략 구현
 - [x] 골든크로스 신호 생성
 - [x] 시장 리포트 생성
-- [x] 백테스트 전략 adapter/registry 7종
+- [x] 백테스트 전략 adapter/registry 8종
 - [x] 전용 `백테스트` 탭과 in-session 비교 결과 표시
 - [x] Streamlit 대시보드
 - [x] 상태 글자 대비·보조 라벨 크기·본문 버튼 글자와 완료 아이콘 가독성 보완. [검증 범위](docs/tasks/04_dashboard.md#상태-텍스트-대비와-라벨-크기-2026-10-22)
@@ -835,7 +836,7 @@ data/processed/test_reports/
 - [x] KIS01 / P2 — 개발용 API 검색 MCP 연결 ([키 없는 실행·점검·로컬 설정](docs/operations/kis_api_search_mcp.md))
 - [x] KIS02 / P2 — 골든크로스 YAML 변환·로컬 가격 CSV 백테스트 ([지원 범위·사용법](docs/operations/kis_strategy_yaml.md))
 - [x] KIS03 / P3 — 고정 Lean 이미지·가상 자료의 결과 비교·독립 QA ([실행·가정·결과](docs/operations/lean_backtest_comparison.md))
-- [ ] KIS04 / P3 — AI 확장 선택 도입과 설정 호환 검증
+- [ ] KIS04 / P3 — AI 확장 선택 도입과 설정 호환 검증 (전략 확장·비교 이후 필요 시 검토)
 
 전체 작업 현황은 아래 문서를 참고합니다.
 

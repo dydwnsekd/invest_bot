@@ -58,6 +58,7 @@
 | D-IMPROVEMENT-QA | [QA 작업](../operations/improvements/qa.md) | plan | proposed | QA · QA01·QA02·QA03·QA04 독립 검증·CI/OS/SQL 계측 호환성 조건 |
 | D-DB-OPS-PLAN | [DB 운영 계획](../operations/db_migration_plan.md) | plan | proposed | 운영 · 구조 개편의 운영 관점, 현재 구현 명세 아님 |
 | D-DB-OPS-ERD | [운영 ERD](../operations/db_erd.md) | reference | review-required | 운영 · 수집·snapshot·관심종목 쓰기 경계 요약 |
+| D-GOLDEN-TREND | [골든크로스 매수 추세 필터](../strategies/golden_cross_trend.md) | reference | active | 퀀트 · 신호·기간·종가 재계산·웹 비교·입력 가정·지원 경계 |
 | D-STRATEGY-REFERENCE | [전략 후보 설명](../strategies/01_reference_strategies.md) | reference | review-required | 퀀트 · 원본 reference 미포함; 아이디어 설명 재검토, 구현 여부는 D-BACKTEST |
 | D-PROJECT-SKILL | [프로젝트 참조 skill](../../skills/invest-bot-reference-reader/SKILL.md) | policy | review-required | 통합 · 옛 절대 경로·외부 reference 디렉터리 가정 재검토 |
 | D-PROJECT-RULES | [프로젝트 참조 규칙](../../skills/invest-bot-reference-reader/references/project-rules.md) | policy | review-required | 통합 · 참조 skill의 기존 보조 지침 |
