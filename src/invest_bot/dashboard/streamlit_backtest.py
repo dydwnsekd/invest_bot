@@ -42,6 +42,7 @@ from invest_bot.backtest.persistence import (
 )
 from invest_bot.backtest.strategy_registry import DAILY_PRICES_INDICATORS, INVESTOR_DAILY
 from invest_bot.dashboard.service import DashboardDataService
+from invest_bot.dashboard.backtest_guide import PRESETS, get_preset, resolve_preset_settings, strategy_guide
 from invest_bot.dashboard.backtest_input_ranges import (
     format_input_range,
     format_preparation_selection,
@@ -96,6 +97,8 @@ BACKTEST_PARAMETERS_RESET_KEY = "backtest_strategy_parameters_reset"
 BACKTEST_COMBINATION_MODE_KEY = "backtest_combination_mode"
 BACKTEST_COMBINATION_WEIGHTS_KEY = "backtest_combination_weights"
 BACKTEST_PORTFOLIO_STRATEGY_KEY = "backtest_portfolio_strategy"
+BACKTEST_GUIDE_PRESET_KEY = "backtest_guide_preset"
+BACKTEST_GUIDE_APPLY_KEY = "backtest_guide_apply"
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,6 +151,8 @@ def render_backtest_tab(
 
     with st.expander("전략 검증 흐름", expanded=False):
         _render_backtest_flow_cards()
+
+    _render_backtest_guide_panel(strategy_labels)
 
     persisted_symbols = st.session_state.get(BACKTEST_SELECTED_SYMBOLS_KEY, ["005930"])
     if not isinstance(persisted_symbols, (list, tuple)):
@@ -324,6 +329,72 @@ def _render_backtest_selection_summary(
         """,
         unsafe_allow_html=True,
     )
+
+
+def _apply_backtest_preset(preset_id: str) -> None:
+    preset = get_preset(preset_id)
+    parameters, mode, weights = resolve_preset_settings(preset)
+    # Complete validation above precedes every session mutation. This runs
+    # before the execution widgets are created, including previously used keys.
+    updates = {
+        BACKTEST_SELECTED_STRATEGIES_KEY: list(preset.strategy_ids),
+        BACKTEST_PARAMETERS_KEY: parameters,
+        BACKTEST_COMBINATION_MODE_KEY: mode,
+        BACKTEST_COMBINATION_WEIGHTS_KEY: weights,
+    }
+    for strategy_id, values in parameters.items():
+        updates.update({f"backtest_parameter_{strategy_id}_{key}": value for key, value in values.items()})
+    updates.update({f"backtest_combination_weight_{strategy_id}": weight for strategy_id, weight in weights.items()})
+    for key in list(st.session_state):
+        if str(key).startswith(("backtest_parameter_", "backtest_combination_weight_")):
+            st.session_state.pop(key, None)
+    st.session_state.update(updates)
+
+
+def _render_backtest_guide_panel(strategy_labels: dict[str, str]) -> None:
+    with st.expander("설정 가이드와 비교용 프리셋", expanded=False):
+        st.caption("현재 프로젝트의 기본 실험값과 비교 예제입니다. 종목별 최적값 추천이 아니며 실제 시장 추천 검증 전입니다.")
+        options = [preset.preset_id for preset in PRESETS]
+        if st.session_state.get(BACKTEST_GUIDE_PRESET_KEY) not in options:
+            st.session_state.pop(BACKTEST_GUIDE_PRESET_KEY, None)
+        selected = st.selectbox("비교용 프리셋", options=options,
+                                format_func=lambda preset_id: get_preset(preset_id).title,
+                                key=BACKTEST_GUIDE_PRESET_KEY)
+        preset = get_preset(selected)
+        parameters, mode, weights = resolve_preset_settings(preset)
+        st.markdown(f"**목적** · {preset.purpose}")
+        for strategy_id in preset.strategy_ids:
+            st.markdown(f"**{strategy_labels[strategy_id]}**")
+            st.caption("적용할 기본 실험값: " + format_backtest_parameters(strategy_id, parameters[strategy_id]))
+            st.caption("필요 자료·준비 조건: " + strategy_guide(strategy_id).preparation)
+        if len(preset.strategy_ids) == 1:
+            st.caption("단일 전략 예제입니다. 적용하면 이 전략만 선택하며 조합 결과는 만들지 않습니다.")
+        else:
+            st.caption(resolve_backtest_combination_settings(list(preset.strategy_ids), mode, weights).summary())
+        st.caption("적용: 전략 선택·실험값·조합·가중치를 예제의 기본값으로 바꿉니다. 종목·준비 기간·기존 결과·저장 이력은 유지합니다. 실행·저장은 별도이며 적용 후 직접 조절할 수 있습니다.")
+        if st.button("이 프리셋 적용", key=BACKTEST_GUIDE_APPLY_KEY):
+            try:
+                _apply_backtest_preset(selected)
+            except ValueError as error:
+                st.error(f"프리셋 설정 확인 필요: {error}")
+            else:
+                st.success("설정만 적용했습니다. 백테스트 실행은 별도입니다. 기존 결과는 당시 설정 그대로 유지됩니다.")
+        with st.expander("조합과 결과를 읽는 방법", expanded=False):
+            st.caption("AND: 모두 매수 또는 모두 매도에 합의해야 신호를 냅니다. OR: 매수·매도 양방향 충돌은 관망합니다.")
+            st.caption("가중치 1.0은 매수 +·매도 - 동일투표이며 0점은 관망합니다. 자금 배분이 아닙니다.")
+            for note in preset.notes:
+                st.caption(note)
+            st.caption("실제 준비·실행 가능 여부는 아래 준비 상태가 판단합니다. 자료 부족을 가이드만으로 해결하거나 실행하지 않습니다.")
+            st.caption("기존 결과는 당시 설정의 결과로 유지되며 새 프리셋의 결과가 아닙니다. 같은 종목·입력 기간·준비 자료·비용 조건을 맞춰 별도로 실행해 비교하세요.")
+        with st.expander("전략별 기준과 필요한 데이터", expanded=False):
+            for strategy_id, label in strategy_labels.items():
+                detail = strategy_guide(strategy_id)
+                st.markdown(f"**{label}**")
+                st.caption("기본 실험값: " + format_backtest_parameters(strategy_id))
+                st.markdown(f"매수: {detail.buy}  \n매도: {detail.sell}")
+                st.caption("필요 자료: " + detail.preparation)
+                if detail.caution:
+                    st.caption(detail.caution)
 
 
 def _render_backtest_parameter_panel(

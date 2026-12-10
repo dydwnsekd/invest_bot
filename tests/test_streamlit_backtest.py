@@ -854,7 +854,7 @@ def test_selecting_saved_backtest_history_does_not_run_backtest(monkeypatch: pyt
         symbol_lookup=SimpleNamespace(list_entries=lambda: [SymbolEntry(symbol="005930", symbol_name="삼성전자")]),
     )
 
-    assert fake_st.selectbox_labels == ["확인할 저장 이력"]
+    assert fake_st.selectbox_labels == ["비교용 프리셋", "확인할 저장 이력"]
     assert any("선택한 저장 이력 결과" in body for body in fake_st.markdown_calls)
     assert fake_st.session_state.get(BACKTEST_RESULTS_KEY) is None
 
