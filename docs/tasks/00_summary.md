@@ -4,6 +4,10 @@
 
 문서 탐색은 [지식 홈](../README.md), 문서별 역할과 상태는 [OKF 분류표](../knowledge/catalog.md)를 기준으로 합니다. 다음 개선 작업·우선순위·진행 상태는 [개선 작업 색인](../operations/improvements/README.md)과 담당 역할 문서를 먼저 확인합니다.
 
+## 웹 설정 가이드·비교 프리셋 (2026-12-10)
+
+[G09](../operations/improvements/dashboard.md#g09)를 로컬 구현·검증 완료했다. 8전략 기본값·규칙과 조합 설명, 미리보기·명시적 적용을 추가했다. 가이드12개·독립8개를 포함해 전체2,630 passed / 2 deselected / 62 warnings (125.18초)다. 실제 합성 화면1920/390과 모바일 설명 접기 보완을 확인했고 commit/push·배포는 하지 않았다. 실제 성과 추천은 포함하지 않는다. [사용법·범위](../strategies/backtest_guide.md)
+
 ## 전략 확장·웹 비교 (2026-12-08)
 
 사용자 요청으로 [Q01 골든크로스 매수 추세 필터](../operations/improvements/quant.md#q01)를 로컬 구현·검증 완료했다. 기본 5/20/60 기간, 매수 필터·데드크로스 매도 유지, 동일 종가 비교와 웹 설정 저장을 연결했다. 신규 전략76개·웹6개·독립14개를 포함한 전체2,610 passed / 2 deselected / 기존51 warnings (115.71초)다. 잘못된 웹 설정의 기본값 실행과 미사용 출처 기록을 재현 후 보완했다. 실제 시장 성과 검증은 후속 연구이며 commit/push·배포는 하지 않았다. KIS04는 선택 편의 기능으로 뒤로 두고 실제 모의 계좌 점검은 계좌 정보 준비를 기다린다. [사용법·범위](../strategies/golden_cross_trend.md)

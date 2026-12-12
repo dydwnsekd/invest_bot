@@ -625,6 +625,8 @@ python scripts/run_kis_backtest.py config/strategies/golden_cross.kis.yaml
   - 저장된 실행 이력 재불러오기
   - 복수 전략 조합 결과와 다종목 포트폴리오 집계
 
+**설정 가이드와 비교용 프리셋:** 기본값·신호/조합 의미를 읽고 5개 예제의 전략·실험값·조합·가중치를 명시적으로 적용할 수 있습니다. 수집·백테스트·저장은 각각 별도 버튼에서 실행하며, 기존 결과는 실행 당시 설정으로 유지합니다. [사용법·지원 범위](docs/strategies/backtest_guide.md)를 참고하세요.
+
 포함 전략 adapter/registry 8종:
 
 - `golden-cross`
