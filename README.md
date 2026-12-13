@@ -674,6 +674,10 @@ python scripts/run_kis_backtest.py config/strategies/golden_cross.kis.yaml
 - 고급 전략 파라미터 튜닝(자동 탐색·최적값 추천 등)
 - 브라우저 세션을 넘어서는 사용자별 화면 설정 저장 정책
 
+### 저장 데이터의 골든크로스·추세 필터 비교
+
+[Q02 오프라인 비교](docs/operations/golden_trend_study.md)는 같은 저장 종가로 기본5/20과5/20/60 전략을 재실행하고, 비용 가정·매수 후 보유·시간 분할 검증과 기존 결과 재현을 확인합니다. 실계좌·신규 수집·운영 DB 쓰기 없이 JSON/CSV와 HTML 보고서를 Git 제외 경로에 보존합니다.
+
 ### 고정 2년 snapshot의 전략·가격 수익률 비교
 
 2026-10-13에 수집한 기존16종목 history snapshot을 대상으로 7종 기본 전략을 실행하고, 같은 기간 수정종가 매수 후 보유와 비교합니다. 일반 백테스트·수집 설정은 변경하지 않습니다.

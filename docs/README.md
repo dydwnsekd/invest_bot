@@ -22,6 +22,7 @@
 | 기존 역할별 작업을 어디서 이어갈지 | [개선 작업 추적](operations/improvement_sessions_2026-09-13.md) |
 | 화면과 사용자 동작의 설계 기준 | [DESIGN](../DESIGN.md) |
 | 지표·리포트 값의 의미 | [지표 가이드](analysis/indicator_guide.md), [리포트 가이드](analysis/market_report_guide.md) |
+| 저장 가격의 두 전략·비용·시간 분할 비교/재현 | [골든크로스·추세 필터 연구 실행](operations/golden_trend_study.md) |
 | 백테스트 기본값·조합 설명과 비교 예제 적용 | [설정 가이드·프리셋 사용법](strategies/backtest_guide.md) |
 | 골든크로스에 매수 추세 조건을 더해 비교하기 | [규칙·설정·웹 사용법](strategies/golden_cross_trend.md) |
 | 구현된 전략과 백테스트 규칙 | [전략·백테스트 현황](tasks/05_strategy_backtest.md) |
