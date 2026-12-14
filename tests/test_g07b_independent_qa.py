@@ -452,7 +452,7 @@ def isolated_shell(tmp_path):
     case.write_text("{}")
     runtime = binaries / "qa python"
     runtime.write_text(f'''#!{sys.executable}
-import json, os, runpy, subprocess, sys, time
+import json, os, runpy, subprocess, sys, time, types
 from pathlib import Path
 state = Path(os.environ['QA_STATE'])
 case = json.loads(Path(os.environ['QA_CASE']).read_text())
@@ -462,8 +462,13 @@ if not case.get('native_clock'):
     def sleep(seconds):
         data = json.loads(state.read_text()); data['t'] += seconds
         state.write_text(json.dumps(data))
-    time.monotonic = clock
-    time.sleep = sleep
+    # The readiness helper imports this private clock module. Subprocess keeps
+    # its real time module so process-reaping sleeps cannot advance QA time.
+    qa_time = types.ModuleType('time')
+    qa_time.__dict__.update(vars(time))
+    qa_time.monotonic = clock
+    qa_time.sleep = sleep
+    sys.modules['time'] = qa_time
 args = sys.argv[1:]
 if args[0] == '-B': args = args[1:]
 sys.argv = args
@@ -559,6 +564,29 @@ elif stage == 'exec':
         return result, entries, json.loads(state.read_text())
 
     return SimpleNamespace(run=run, env=env, project=project, log=log)
+
+
+def test_shell_clock_isolated_from_standard_library_subprocess_sleep(isolated_shell, tmp_path):
+    probe = tmp_path / "clock probe.py"
+    probe.write_text('''
+import json, os, subprocess, time
+from pathlib import Path
+state = Path(os.environ['QA_STATE'])
+before = json.loads(state.read_text())['t']
+subprocess.time.sleep(.001)
+after_reaping_sleep = json.loads(state.read_text())['t']
+time.sleep(.5)
+after_poll_sleep = json.loads(state.read_text())['t']
+print(json.dumps([before, after_reaping_sleep, after_poll_sleep]))
+''')
+    result = subprocess.run(
+        [isolated_shell.env["INVEST_BOT_PYTHON"], str(probe)],
+        env=isolated_shell.env, capture_output=True, text=True, timeout=12,
+    )
+    assert result.returncode == 0, result.stderr
+    before, after_reaping_sleep, after_poll_sleep = json.loads(result.stdout)
+    assert after_reaping_sleep == before
+    assert after_poll_sleep == before + .5
 
 
 @pytest.mark.parametrize("name", ["start.sh", "restart.sh"])
