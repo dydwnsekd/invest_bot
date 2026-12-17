@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from functools import partial
+from pathlib import Path
 
 import streamlit as st
 
-from invest_bot.config.settings import AppSettings
+from invest_bot.config.settings import AppSettings, PROJECT_ROOT
 from invest_bot.dashboard.report_favorites import ReportFavoritesStore
 from invest_bot.dashboard.service import DashboardDataService
 from invest_bot.dashboard.streamlit_actions import render_actions_tab as _render_actions_tab
@@ -97,7 +98,7 @@ def main() -> None:
     elif tab == "용어 해설":
         _render_glossary_tab(service)
     elif tab == "투자 리포트":
-        _render_reports_tab(
+        _render_report_views(
             snapshot,
             service,
             read_preview_frame=read_preview_frame,
@@ -127,6 +128,38 @@ def main() -> None:
         )
     else:
         _render_test_tab(test_report)
+
+
+def _render_report_views(
+    snapshot,
+    service,
+    *,
+    read_preview_frame,
+    load_indicator_frame_for_symbol,
+    load_professional_frame_for_symbol,
+    research_root: Path | None = None,
+) -> None:
+    views = ("시장 리포트", "전략 연구")
+    saved_key, widget_key = "report_view_kind", "report_view_kind_widget"
+    saved = st.session_state.get(saved_key, views[0])
+    if saved not in views:
+        saved = views[0]
+    if st.session_state.get(widget_key) not in views:
+        st.session_state[widget_key] = saved
+    selected = st.radio("리포트 보기", views, key=widget_key, horizontal=True)
+    st.session_state[saved_key] = selected
+    if selected == "전략 연구":
+        from invest_bot.dashboard.streamlit_research import render_research_tab
+
+        render_research_tab(research_root if research_root is not None else PROJECT_ROOT / "data/strategy-comparisons")
+        return
+    _render_reports_tab(
+        snapshot,
+        service,
+        read_preview_frame=read_preview_frame,
+        load_indicator_frame_for_symbol=load_indicator_frame_for_symbol,
+        load_professional_frame_for_symbol=load_professional_frame_for_symbol,
+    )
 
 
 def _refresh_home_watchlist_snapshot(

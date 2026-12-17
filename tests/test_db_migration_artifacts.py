@@ -57,7 +57,10 @@ def test_docker_compose_defines_db_migration_startup_flow():
         assert services[service_name]["env_file"] == [".env"]
     runtime_mount = "${INVEST_BOT_RUNTIME_DIR:-./.docker/runtime}:/app/.runtime"
     assert services["scheduler"]["volumes"] == ["./config:/app/config:ro", runtime_mount]
-    assert services["web"]["volumes"] == ["./config:/app/config:ro", f"{runtime_mount}:ro"]
+    assert services["web"]["volumes"] == [
+        "./config:/app/config:ro", f"{runtime_mount}:ro",
+        "./data/strategy-comparisons:/app/data/strategy-comparisons:ro",
+    ]
     assert services["collector"]["volumes"] == ["./config:/app/config:ro"]
 
 
