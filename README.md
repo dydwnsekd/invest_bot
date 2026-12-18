@@ -680,6 +680,8 @@ python scripts/run_kis_backtest.py config/strategies/golden_cross.kis.yaml
 
 [Q03 여러 시점 반복 확인](docs/operations/golden_trend_study.md#여러-시점-반복-확인-q03)은 이전120관측에서 선택한 전략을 다음60관측에서 확인하고 기간을 이동합니다. 비중복 확인 회차별 수익률·낙폭·거래와 비용 영향을 비교하며, 회차 수익률을 한 계좌로 합산하지 않습니다.
 
+웹의 **투자 리포트 → 전략 연구**에서 Q02/Q03 저장 결과를 실행·구간/회차·비용·종목별로 조회합니다. 완료 자료와 파일 무결성을 확인한 뒤 수치를 표시하며, Docker에는 연구 결과 폴더만 읽기 전용으로 연결합니다. [사용법·범위](docs/operations/golden_trend_study.md#웹에서-저장-연구-보기-g10)
+
 ### 고정 2년 snapshot의 전략·가격 수익률 비교
 
 2026-10-13에 수집한 기존16종목 history snapshot을 대상으로 7종 기본 전략을 실행하고, 같은 기간 수정종가 매수 후 보유와 비교합니다. 일반 백테스트·수집 설정은 변경하지 않습니다.

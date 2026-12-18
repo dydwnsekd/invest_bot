@@ -22,6 +22,7 @@
 | 기존 역할별 작업을 어디서 이어갈지 | [개선 작업 추적](operations/improvement_sessions_2026-09-13.md) |
 | 화면과 사용자 동작의 설계 기준 | [DESIGN](../DESIGN.md) |
 | 지표·리포트 값의 의미 | [지표 가이드](analysis/indicator_guide.md), [리포트 가이드](analysis/market_report_guide.md) |
+| 웹에서 Q02/Q03 저장 전략 연구 보기 | [투자 리포트 → 전략 연구](operations/golden_trend_study.md#웹에서-저장-연구-보기-g10) |
 | 여러 과거 시점에서 두 전략의 안정성 확인 | [선택·확인 구간 이동과 회차 통계](operations/golden_trend_study.md#여러-시점-반복-확인-q03) |
 | 저장 가격의 두 전략·비용·시간 분할 비교/재현 | [골든크로스·추세 필터 연구 실행](operations/golden_trend_study.md) |
 | 백테스트 기본값·조합 설명과 비교 예제 적용 | [설정 가이드·프리셋 사용법](strategies/backtest_guide.md) |

@@ -82,6 +82,7 @@ services:
     volumes:
       - ./config:/app/config:ro
       - ${INVEST_BOT_RUNTIME_DIR:-./.docker/runtime}:/app/.runtime:ro
+      - ./data/strategy-comparisons:/app/data/strategy-comparisons:ro
     command: ["python", "scripts/run_streamlit_dashboard.py"]
     restart: unless-stopped
 
