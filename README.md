@@ -345,7 +345,7 @@ invest_bot/
 
 실제 설정 파일은 `.gitignore`에 포함되어 있습니다.
 
-Git 제외 규칙은 `.env` 변형·실행 설정의 로컬 복사본, 인증 토큰 캐시·Streamlit secrets·개인 키, 로컬 DB·덤프·백업, 실행 기록·로그와 캡처 이미지를 포함합니다. `data/` 아래 원본 데이터·백테스트 CSV/JSON·생성 HTML도 제외합니다. 소스·테스트·설정 예시와 `.streamlit/config.toml`은 계속 관리합니다.
+Git 제외 규칙은 `.env` 변형·실행 설정의 로컬 복사본, 인증 토큰 캐시·Streamlit secrets·개인 키, 로컬 DB·덤프·백업, 실행 기록·로그와 캡처 이미지를 포함합니다. `data/` 아래의 원본 데이터와 생성 결과, 저장소 루트의 `backtest_evidence/` 아래 백테스트 검증 자료도 제외합니다. 소스·테스트·설정 예시와 `.streamlit/config.toml`은 계속 관리합니다.
 
 캐시나 결과의 저장 경로를 변경하면 `git check-ignore -v --no-index <파일 경로>`로 제외 여부를 확인합니다. `.gitignore`는 이미 추적 중인 파일이나 과거 커밋을 제거하지 않습니다.
 

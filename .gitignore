@@ -303,6 +303,7 @@ pytest-cache-files-*/
 data/
 
 # Generated analysis reports and share archives (including future refreshes)
+/backtest_evidence/
 /data/reports/
 /reports/
 /docs/operations/session_reports/*_report_refresh.md
