@@ -6,6 +6,8 @@ input snapshot basenames can be opened, relative to no-follow directory FDs.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+from collections.abc import Mapping
 from contextlib import contextmanager
 import csv
 from dataclasses import dataclass
@@ -18,6 +20,8 @@ import os
 from pathlib import Path
 import re
 import stat
+from threading import Lock
+from types import MappingProxyType
 import zlib
 
 
@@ -28,6 +32,8 @@ MAX_OUTPUT_BYTES = 512 * 1024 * 1024
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_EQUITY_BYTES = 64 * 1024 * 1024
 MAX_EQUITY_ROWS = 500_000
+MAX_CACHED_EQUITY_RUNS = 2
+MAX_CACHED_EQUITY_ROWS = 200_000
 MODELS = ('golden-cross', 'golden-cross-trend')
 PORTFOLIO_MODELS = (*MODELS, 'buy-and-hold', 'train-selected')
 COSTS = (0., .001, .003)
@@ -44,6 +50,9 @@ STABILITY_METRICS = ('mean_net_return_pct', 'median_net_return_pct', 'min_net_re
                      'beat_golden_folds', 'trade_count_sum')
 EQUITY_COLUMNS = ('symbol', 'period', 'model_id', 'cost_rate', 'date', 'gross_equity',
                   'net_equity', 'invested_fraction', 'bh_gross_equity', 'bh_net_equity')
+StockCurves = Mapping[tuple[str, str, str, float, str], tuple[Mapping[str, str | float], ...]]
+_equity_cache: OrderedDict[tuple[str, int, int], tuple[int, StockCurves]] = OrderedDict()
+_equity_cache_lock = Lock()
 
 
 @dataclass(frozen=True)
@@ -56,7 +65,7 @@ class ResearchRun:
     portfolio_rows: tuple[dict, ...]
     stock_rows: tuple[dict, ...]
     series: tuple[dict, ...]
-    stock_series: dict
+    stock_series: StockCurves
     selection_rows: tuple[dict, ...]
     stability_rows: tuple[dict, ...]
     symbol_names: dict[str, str]
@@ -399,7 +408,7 @@ def _stability(raw_rows, count):
     return tuple(rows)
 
 
-def _equity(parent, kind, stocks, portfolio_dates, digest):
+def _equity(parent, kind, stocks, portfolio_dates, digest) -> StockCurves:
     """Stream bounded decompression; validate the full grid, not only a UI slice."""
     expected = sum(r['observations'] for r in stocks.values())
     _require(expected <= MAX_EQUITY_ROWS)
@@ -437,7 +446,7 @@ def _equity(parent, kind, stocks, portfolio_dates, digest):
                     point[field] = _number(float(row[field]))
                     _require(point[field] >= 0)
                 _require(point['invested_fraction'] <= 1)
-                groups[key].append(point)
+                groups[key].append(MappingProxyType(point))
             _require(count == expected)
     same_dates, benchmarks = dict(portfolio_dates), {}
     for key, points in groups.items():
@@ -457,7 +466,29 @@ def _equity(parent, kind, stocks, portfolio_dates, digest):
         benchmarks[bh_key] = bh
     if kind == 'q02':
         _require(same_dates['', 'full'] == same_dates['', 'train'] + same_dates['', 'validation'])
-    return groups
+    return MappingProxyType({key: tuple(points) for key, points in groups.items()})
+
+
+def _verified_curves(parent, kind, stocks, portfolio_dates, digest, fingerprint) -> StockCurves:
+    # _load checks the current bytes of every required file before calling here.
+    # The fingerprint covers the manifest and comparison used to validate the curves.
+    key = fingerprint, MAX_EQUITY_BYTES, MAX_EQUITY_ROWS
+    with _equity_cache_lock:
+        cached = _equity_cache.get(key)
+        if cached is not None:
+            _equity_cache.move_to_end(key)
+            return cached[1]
+
+    curves = _equity(parent, kind, stocks, portfolio_dates, digest)
+    rows = sum(map(len, curves.values()))
+    if rows <= MAX_CACHED_EQUITY_ROWS:
+        with _equity_cache_lock:
+            _equity_cache[key] = rows, curves
+            _equity_cache.move_to_end(key)
+            while (len(_equity_cache) > MAX_CACHED_EQUITY_RUNS or
+                   sum(count for count, _ in _equity_cache.values()) > MAX_CACHED_EQUITY_ROWS):
+                _equity_cache.popitem(last=False)
+    return curves
 
 
 def _provenance(parent, symbols):
@@ -524,9 +555,10 @@ def _load(parent, run_id):
     series, dates = _series(payload['portfolio_series'], kind, portfolio_lookup)
     selections = _selections(payload['selection_rows'], kind, meta, bounds, stock_lookup)
     stability = _stability(payload['stability_rows'], meta['fold_count']) if kind == 'q03' else ()
-    stock_series = _equity(parent, kind, stock_lookup, dates, hashes['equity.csv.gz'])
     names, analysis = _provenance(parent, meta['symbols'])
-    return ResearchRun(run_id, kind, sha256(manifest_bytes + comparison).hexdigest(), meta, bounds,
+    fingerprint = sha256(manifest_bytes + comparison).hexdigest()
+    stock_series = _verified_curves(parent, kind, stock_lookup, dates, hashes['equity.csv.gz'], fingerprint)
+    return ResearchRun(run_id, kind, fingerprint, meta, bounds,
                        portfolios, stocks, series, stock_series, selections, stability, names, analysis)
 
 
@@ -543,7 +575,7 @@ def load_research_run(root: Path, run_id: str) -> ResearchRead:
 
 
 def discover_research_runs(root: Path) -> ResearchIndex:
-    """Discover immediate directories only; never write or retain a stale cache."""
+    """Discover immediate directories and validate current files before reuse."""
     try:
         with _root(root) as root_fd:
             with os.scandir(root_fd) as entries:

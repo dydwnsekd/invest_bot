@@ -1,8 +1,10 @@
 """Saved research is untrusted input; all packets here are synthetic."""
+from collections import OrderedDict
 from hashlib import sha256
 from importlib import import_module
 import json
 import gzip
+import os
 import shutil
 
 import numpy as np
@@ -111,6 +113,73 @@ def test_required_artifact_integrity(bundle, damage):
     else:
         path.write_bytes(b'changed')
     assert api().load_research_run(root, 'once').run is None
+
+
+@pytest.mark.parametrize('artifact', ['equity.csv.gz', 'summary.csv', 'inputs/000660_prices.csv'])
+def test_repeated_load_reuses_parsed_curves_but_rejects_same_size_tampering(bundle, monkeypatch, artifact):
+    root, run = bundle
+    reader = api()
+    manifest_path = run / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['algorithm_sha256'] = {'cache-regression': sha256(artifact.encode()).hexdigest()}
+    manifest_path.write_text(json.dumps(manifest))
+    parse = reader._equity
+    parse_count = 0
+
+    def count_parses(*args, **kwargs):
+        nonlocal parse_count
+        parse_count += 1
+        return parse(*args, **kwargs)
+
+    monkeypatch.setattr(reader, '_equity', count_parses)
+    first = reader.load_research_run(root, 'once').run
+    assert first is not None
+    second = reader.load_research_run(root, 'once').run
+    assert second is not None and second.stock_series == first.stock_series
+    assert parse_count == 1
+
+    point = next(iter(second.stock_series.values()))[0]
+    with pytest.raises(TypeError):
+        point['net_equity'] = 0.0
+
+    path = run / artifact
+    original = path.read_bytes()
+    info = path.stat()
+    path.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+    os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns))
+    result = reader.load_research_run(root, 'once')
+    assert result.status == 'corrupt' and result.run is None
+    assert parse_count == 1
+
+    path.write_bytes(original)
+    restored = reader.load_research_run(root, 'once').run
+    assert restored is not None and restored.stock_series == first.stock_series
+    assert parse_count == 1
+
+
+@pytest.mark.parametrize('limit', ['runs', 'rows'])
+def test_equity_cache_evicts_oldest_result_at_either_limit(bundle, monkeypatch, limit):
+    root, run = bundle
+    reader = api()
+    sample = reader.load_research_run(root, 'once').run
+    assert sample is not None
+    rows = sum(map(len, sample.stock_series.values()))
+    monkeypatch.setattr(reader, '_equity_cache', OrderedDict())
+    monkeypatch.setattr(reader, 'MAX_CACHED_EQUITY_RUNS', 1 if limit == 'runs' else 2)
+    monkeypatch.setattr(reader, 'MAX_CACHED_EQUITY_ROWS', rows if limit == 'rows' else rows * 2)
+
+    new_run = root / 'other'
+    shutil.copytree(run, new_run)
+    manifest_path = new_run / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    manifest['algorithm_sha256'] = {'other-run': '0' * 64}
+    manifest_path.write_text(json.dumps(manifest))
+
+    first = reader.load_research_run(root, 'once').run.stock_series
+    other = reader.load_research_run(root, 'other').run.stock_series
+    assert reader.load_research_run(root, 'other').run.stock_series is other
+    reloaded = reader.load_research_run(root, 'once').run.stock_series
+    assert reloaded == first and reloaded is not first
 
 
 @pytest.mark.parametrize('target', ['root', 'run', 'output', 'inputs'])
