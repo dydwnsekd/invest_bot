@@ -97,6 +97,15 @@ Docker web에는 호스트의 `data/strategy-comparisons`를 같은 컨테이너
 
 2026-12-16 구현 검증에서 실제 Q02/Q03 저장 수치와 곡선 대조, 합성 앱의 PC/모바일 조회, 전체 2,723개와 이후 독립 7개를 각각 통과했다. [독립 QA 범위](improvements/qa.md#g10)
 
+<a id="kis04-interpretation"></a>
+### 저장 결과 해석 요청 (KIS04)
+
+AI로 해석할 때는 프로젝트의 완료 결과에서 **연구 실행, 평가 구간 또는 회차, 비용, 종목 또는 전체 포트폴리오**를 지정한다. 기존 [결과 읽기 함수](../../src/invest_bot/dashboard/research_results.py)가 확인한 지표를 같은 조건끼리 비교하고 원본 `comparison.json`이나 해당 CSV 행과 대조한다. 분석 기준일·가격 최종일·평가 구간 종료일은 각각 표시한다.
+
+> 저장된 Q03의 마지막 완성 회차에서 전체 포트폴리오를 편도 0.1% 조건으로 비교해줘. 평가 기간과 관측 수를 쓰고, 두 고정 전략과 매수 후 보유의 순수익률·MDD를 설명해줘. 수익률 차이는 %p로 표시하고 회차 요약은 독립 회차의 통계로 읽어줘. 제공되지 않은 지표는 확인할 수 없다고 표시하고 저장된 결과만 사용해줘.
+
+비용 가정과 수익률 단위, 회차 평균과 연속 계좌의 차이, 전체와 종목의 차이를 확인한다. 샤프·CAGR처럼 선택한 자료에 없는 값은 미제공으로 표시한다. 공식 확장의 결과 조회는 공식 엔진의 작업 ID를 사용한다. 기존 저장 결과에는 위 절차를 적용한다. [도입 판단과 검증 결과](improvements/operations.md#kis04)
+
 ## 근거와 제약
 
 - [실행·비교 도구](../../src/invest_bot/jobs/golden_trend_study.py) · [CLI](../../scripts/run_golden_trend_study.py) · [HTML 생성](../../scripts/render_golden_trend_study.py)

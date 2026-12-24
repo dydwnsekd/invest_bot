@@ -57,6 +57,8 @@
 
 **활용 제안.** 우선 전략 파일 작성·백테스트 결과 읽기·오류 안내를 보조하는 부분을 별도 실험 환경에서 확인한다. 인증 스크립트는 KIS YAML과 별도 토큰 캐시를 사용하므로, 우리 환경변수·토큰 관리·모의 전용 주문 경계와 바로 호환된다고 볼 수 없다. 주문 실행 스킬이나 Trading MCP를 연결할 때는 우리 [주문 원장·예약·결과 불명 복구](../tasks/06_trading_risk.md#t06c-주문-원장과-결과-불명-복구)를 거치는 어댑터가 필요하다.
 
+2026-12-24 [KIS04 후속 검토](../operations/improvements/operations.md#kis04)에서 Codex 설정의 임시 설치와 실제 저장 결과의 독립 해석을 검증했다. 공식 도구가 조회하는 작업 ID와 프로젝트의 저장 파일은 형식이 다르다. Q02/Q03 해석은 [기존 저장 결과를 읽는 절차](../operations/golden_trend_study.md#kis04-interpretation)를 사용한다.
+
 ## 도입 검증 기준과 개발 계획
 
 상태·선행 조건·완료 기준은 [운영의 KIS01·KIS04](../operations/improvements/operations.md#kis01)와 [퀀트의 KIS02·KIS03](../operations/improvements/quant.md#kis02)에서 관리한다. 아래 표는 검토 당시의 도입 판단 범위이며, 최초 지원 전략과 단계 의존성은 개발 계획을 따른다.
