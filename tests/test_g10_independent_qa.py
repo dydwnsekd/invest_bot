@@ -274,3 +274,21 @@ def test_real_market_research_radio_switches_keep_callbacks_independent_and_drop
     shutil.rmtree(root/'q02')
     screen.radio(key='report_view_kind_widget').set_value('전략 연구').run()
     assert not screen.exception and len(calls)==2 and not screen.dataframe and not screen.get('plotly_chart')
+
+
+def test_home_research_handoff_selects_the_symbol_only_when_saved(assets, tmp_path):
+    root = copy_assets(assets, tmp_path, both=False)
+    screen = launch(root)
+    symbol = reader.discover_research_runs(root).runs[0].metadata['symbols'][0]
+    screen.session_state['_qa_restore'] = {'research_requested_symbol': symbol}
+    screen.run()
+    assert not screen.exception
+    assert screen.selectbox(key='research_symbol').value == symbol
+    assert 'research_requested_symbol' not in screen.session_state
+    verify_display(screen, root)
+
+    screen.session_state['_qa_restore'] = {'research_requested_symbol': '999999'}
+    screen.run()
+    assert not screen.exception
+    assert '999999의 저장 비교 결과가 없습니다.' in rendered_text(screen)
+    assert screen.selectbox(key='research_symbol').value == symbol

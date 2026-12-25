@@ -125,7 +125,8 @@ def build_watchlist_processing_times(snapshot, favorite_symbols: set[str]) -> di
     }
 
 
-def _latest_expected_market_date(today: date) -> date:
+def _latest_expected_market_date(today: date | None = None) -> date:
+    today = today or date.today()
     if today.weekday() < 5:
         return today
     return today - timedelta(days=today.weekday() - 4)

@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import date
+from html import escape
 
 import streamlit as st
 
 from invest_bot.config.settings import AppSettings
+from invest_bot.dashboard.data_status import WatchlistDataStatus, _latest_expected_market_date, format_status_dates
 from invest_bot.dashboard.service import DatasetPreview
 from invest_bot.dashboard.streamlit_collection_period import (
     collection_days_from_period,
@@ -14,7 +16,8 @@ from invest_bot.dashboard.streamlit_collection_period import (
     default_collection_period,
     normalize_collection_period,
 )
-from invest_bot.dashboard.streamlit_formatters import default_selected_symbols, format_symbol_display, format_symbol_option
+from invest_bot.dashboard.streamlit_formatters import compact_datetime, default_selected_symbols, format_symbol_display, format_symbol_option
+from invest_bot.dashboard.streamlit_overview import latest_preview_created_at, schedule_collection_failed, schedule_run_failed
 from invest_bot.jobs.analyze_daily_prices import generate_indicators_for_symbol
 from invest_bot.jobs.collect_market_data import (
     DEFAULT_COLLECTION_LOOKBACK_DAYS,
@@ -33,20 +36,13 @@ def render_actions_tab(
     settings: AppSettings,
     render_schedule_status_panel: Callable[[object], None],
     raw_previews: Sequence[DatasetPreview] = (),
+    data_statuses: Sequence[WatchlistDataStatus] = (),
+    processed_previews: Sequence[DatasetPreview] = (),
 ) -> None:
-    st.markdown('<h3 class="section-title">데이터 갱신</h3>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="section-copy">종목과 조회 기간을 선택해 데이터 수집부터 리포트 생성까지 필요한 단계만 실행합니다.</div>',
-        unsafe_allow_html=True,
-    )
-
-    if schedule_status is not None:
-        render_schedule_status_panel(schedule_status)
-        st.markdown("<div style='height:0.8rem'></div>", unsafe_allow_html=True)
-
     symbol_entries = symbol_lookup.list_entries()
     selection_map = {entry.symbol: entry for entry in symbol_entries}
-    _render_collected_symbols(raw_previews, {entry.symbol: entry.symbol_name for entry in symbol_entries})
+    symbol_names = {entry.symbol: entry.symbol_name for entry in symbol_entries}
+    _render_refresh_overview(data_statuses, schedule_status, symbol_names, processed_previews)
     available_symbols = list(selection_map.keys())
     _sanitize_action_symbol_selection_state(available_symbols)
     persisted_symbols = st.session_state.get("streamlit_selected_symbols", ["005930"])
@@ -65,7 +61,7 @@ def render_actions_tab(
             selected_symbols = st.multiselect(
                 "종목 선택",
                 options=available_symbols,
-                default=default_multi_symbols,
+                default=None if "multi_symbol_picker" in st.session_state else default_multi_symbols,
                 format_func=lambda symbol: format_symbol_option(selection_map[symbol]),
                 help="종목명 또는 종목코드를 입력하면 자동완성된 전체 목록에서 선택할 수 있습니다.",
                 placeholder="예: 삼성전자, SK하이닉스",
@@ -138,6 +134,109 @@ def render_actions_tab(
         if action_row_bottom[2].button("리포트 생성", width="stretch"):
             with render_action_progress("리포트 생성", selected_items):
                 run_market_report_batch_action(selected_items, settings=settings)
+
+    _render_collected_symbols(raw_previews, symbol_names)
+    if schedule_status is not None:
+        with st.expander("정기 수집 설정 및 로그"):
+            render_schedule_status_panel(schedule_status)
+
+
+def _render_refresh_overview(
+    statuses: Sequence[WatchlistDataStatus],
+    schedule_status,
+    symbol_names: dict[str, str],
+    processed_previews: Sequence[DatasetPreview],
+) -> None:
+    attention = [status for status in statuses if status.needs_update]
+    reference_date = _latest_expected_market_date()
+    collection_ready = sum(
+        status.daily_date == status.investor_date == reference_date
+        for status in statuses
+    )
+    analysis_aligned = sum(
+        status.daily_date is not None and status.daily_date == status.indicator_date == status.signal_date
+        for status in statuses
+    )
+    reports_aligned = sum(
+        status.daily_date is not None and status.investor_date is not None
+        and status.report_date == max(status.daily_date, status.investor_date)
+        for status in statuses
+    )
+    stages = (
+        ("수집", collection_ready, f"가격·수급의 평일 확인 기준 {reference_date.isoformat()}"),
+        ("분석", analysis_aligned, "지표·신호와 가격 기준일 비교"),
+        ("리포트", reports_aligned, "리포트와 원본 기준일 비교"),
+    )
+    with st.container(key="refresh_overview"):
+        st.markdown("### 단계별 저장 상태")
+        st.caption(f"저장 종목과 정기 수집 대상 {len(statuses)}개를 확인합니다.")
+        cards = []
+        for title, ready, detail in stages:
+            missing = len(statuses) - ready
+            label = "확인할 자료 없음" if not statuses else f"확인 필요 {missing}개" if missing else f"{ready}개 확인됨"
+            tone = "needs-review" if missing else "is-ready" if statuses else ""
+            cards.append(
+                f'<div class="refresh-stage {tone}" role="listitem">'
+                f'<h4>{title}</h4><strong>{label}</strong><p>{detail}</p></div>'
+            )
+        st.markdown(f'<div class="refresh-stage-list" role="list">{"".join(cards)}</div>', unsafe_allow_html=True)
+
+        todo, recent = st.columns([1.6, 1], gap="medium")
+        with todo, st.container(border=True, key="refresh_attention"):
+            st.markdown("### 먼저 할 일")
+            if attention:
+                st.markdown(f"**확인 필요 {len(attention)}종목**")
+                st.caption("원본이 없거나 오래되면 수집을, 원본만 최신이면 분석·리포트 갱신을 확인하세요.")
+                st.caption("최신 확인은 마지막 평일 기준입니다. 휴장일과 장중에는 실제 관측일을 함께 확인하세요.")
+                selectable = [status.symbol for status in attention if status.label != "기준일 불일치"
+                              and status.symbol in symbol_names]
+                if selectable:
+                    if st.button(f"갱신 대상 {len(selectable)}종목 선택", type="primary", key="select_refresh_targets"):
+                        st.session_state["streamlit_selected_symbols"] = selectable
+                        st.session_state["multi_symbol_picker"] = selectable
+                    st.caption("선택한 종목은 아래 배치 실행에 채워집니다.")
+                else:
+                    st.caption("종목 목록과 저장 기준일을 확인한 뒤 필요한 대상을 배치 실행에서 선택하세요.")
+                with st.expander("확인할 종목과 기준일"):
+                    for status in attention:
+                        name = format_symbol_display(status.symbol, symbol_names.get(status.symbol, ""))
+                        st.markdown(f"**{escape(name)}** · {status.label}")
+                        st.caption(status.detail)
+                        st.caption(format_status_dates(status))
+            elif statuses:
+                st.success("갱신이 필요한 종목이 없습니다.")
+            else:
+                st.info("저장된 자료나 정기 수집 대상이 없습니다. 배치 실행에서 종목을 선택해 주세요.")
+            if schedule_collection_failed(schedule_status):
+                st.warning("최근 정기 수집에서 실패가 기록됐습니다. 아래 정기 수집 로그를 확인하세요.")
+
+        with recent, st.container(border=True, key="refresh_recent"):
+            st.markdown("### 최근 작업")
+            if schedule_status is None or not schedule_status.log_exists:
+                st.caption("기록된 정기 수집 이력이 없습니다.")
+            else:
+                run_failed = schedule_run_failed(schedule_status)
+                failed = schedule_collection_failed(schedule_status)
+                outcome = "완료"
+                if failed:
+                    outcome = "일부 실패" if schedule_status.last_success_count and not run_failed else "실패"
+                run_time = schedule_status.last_failed_at if run_failed else schedule_status.last_finished_at
+                if run_time:
+                    st.markdown(f"**정기 수집 {outcome}**")
+                    st.caption(compact_datetime(run_time))
+                else:
+                    st.caption("정기 수집 종료 기록이 없습니다.")
+                if schedule_status.next_run_at:
+                    st.caption(f"다음 수집 예정 · {compact_datetime(schedule_status.next_run_at)}")
+            for label, datasets in (
+                ("분석 결과 저장", {"daily_prices_indicators", "golden_cross_signals"}),
+                ("리포트 저장", {"market_reports"}),
+            ):
+                created_at = latest_preview_created_at(
+                    [preview for preview in processed_previews if preview.name in datasets and preview.row_count > 0],
+                )
+                st.markdown(f"**{label}**")
+                st.caption(created_at.strftime("%Y-%m-%d %H:%M %Z").strip() if created_at else "기록 없음")
 
 
 def _render_collected_symbols(raw_previews: Sequence[DatasetPreview], symbol_names: dict[str, str]) -> None:

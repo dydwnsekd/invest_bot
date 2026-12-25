@@ -11,14 +11,14 @@ from invest_bot.dashboard.streamlit_preferences import render_dashboard_preferen
 
 TAB_META = {
     "홈": {
-        "eyebrow": "오늘의 투자 작업실",
-        "title": "무엇을 먼저 보면 좋을까요?",
-        "copy": "데이터 상태, 최신 리포트, 신호, 다음 실행 작업을 한 화면에서 이어서 확인합니다.",
+        "eyebrow": "",
+        "title": "종목 리서치",
+        "copy": "종목을 고르면 저장된 가격, 판단 근거, 전략 신호를 함께 볼 수 있습니다.",
     },
     "데이터 갱신": {
-        "eyebrow": "수집 · 분석 실행",
-        "title": "데이터를 최신 상태로 갱신합니다",
-        "copy": "종목을 고르고 조회 기간을 선택한 뒤 수집, 지표 계산, 신호 생성, 리포트 생성을 실행합니다.",
+        "eyebrow": "",
+        "title": "데이터 갱신",
+        "copy": "저장 상태를 확인하고 필요한 단계만 실행합니다.",
     },
     "투자 리포트": {
         "eyebrow": "해석 · 근거 확인",
@@ -153,6 +153,10 @@ def sidebar_storage_info_html(service: DashboardDataService) -> str:
 def render_header(selected_tab: str | None = None) -> None:
     tab_name = resolve_tab_name(selected_tab or st.session_state.get("selected_tab"))
     meta = TAB_META[tab_name]
+    if tab_name in {"홈", "데이터 갱신"}:
+        st.title(meta["title"])
+        st.caption(meta["copy"])
+        return
     st.markdown(
         f"""
         <div class="hero-shell compact-hero">

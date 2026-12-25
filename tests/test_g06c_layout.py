@@ -159,7 +159,7 @@ def read_measurement(app, *, favorites):
 ])
 def test_actual_sidebar_search_sort_selection_restore_without_writes_or_jobs(real_app, view, query, selection, sort):
     app = real_app
-    read_measurement(app, favorites=0)
+    read_measurement(app, favorites=1)
     nav(app, view)
     app.text_input(key=query).input("삼성").run()
     assert not app.exception

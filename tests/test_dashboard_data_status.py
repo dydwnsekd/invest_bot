@@ -116,6 +116,8 @@ def test_actual_renderers_show_consistent_source_and_decision_dates(view, scenar
     app = AppTest.from_function(render_fixture, default_timeout=20).run()
     app.selectbox[0].select(scenario)
     app.radio[0].set_value(view).run()
+    if view == "홈":
+        app.radio(key="home_symbol_picker").set_value("005930").run()
     assert not app.exception
     visible = "\n".join(str(item.value) for group in (app.markdown, app.caption, app.warning, app.info) for item in group)
     expected = "최신" if scenario == "정상" and view == "관심종목" else label

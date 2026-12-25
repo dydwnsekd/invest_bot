@@ -87,7 +87,7 @@ def block(app, class_name, expected):
 def audit(app, tmp_path, label, *, backtest=False, runs=0):
     m = dict(app.session_state["g06c_measurement"])
     h = app.session_state["qa02_harness"]
-    favorites = 0 if m["tab"] in ("홈", "백테스트") else 1
+    favorites = 0 if m["tab"] in ("데이터 갱신", "백테스트") else 1
     assert m["snapshot_selects"] == 2
     assert m["favorite_selects_after_snapshot"] == favorites
     assert m["frame_consumer_selects"] == (10 if backtest else 0)
@@ -113,7 +113,8 @@ def execute(app):
 
 
 @pytest.mark.parametrize("family,tab,card,count", [
-    ("home", "홈", "watch-target-card", 4),
+    ("home", "홈", "research-summary", 1),
+    ("refresh", "데이터 갱신", "refresh-stage", 3),
     ("interpretation", "투자 리포트", "interpretation-card", 4),
     ("reason", "투자 리포트", "interpretation-reason-card", 16),
     ("readiness", "백테스트", "readiness-card", 2),
@@ -129,6 +130,8 @@ def test_actual_main_emits_complete_card_families(app, tmp_path, family, tab, ca
     parsed = block(app, card, count)
     if family in ("home", "interpretation"):
         assert 'QA literal <img src=x onerror="bad"> & zero 0' in parsed.text
+    if family == "refresh":
+        assert all(stage in parsed.text for stage in ("수집", "분석", "리포트"))
     if family == "reason":
         assert 'QA reason <script>bad</script> & "quote"' in parsed.text
         assert re.search(r"\b0\b", parsed.text)

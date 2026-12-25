@@ -3317,6 +3317,10 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
     monkeypatch.setattr(streamlit_dashboard_module, "_render_schedule_status_panel", lambda *args, **kwargs: None)
     monkeypatch.setattr(streamlit_dashboard_module, "SymbolLookup", lambda: SimpleNamespace())
     monkeypatch.setattr(
+        streamlit_dashboard_module, "build_snapshot_data_statuses",
+        lambda service, snapshot, *, symbols, read_preview_frame: captured.update(status_symbols=symbols) or [],
+    )
+    monkeypatch.setattr(
         streamlit_dashboard_module.AppSettings,
         "from_file",
         classmethod(lambda cls: settings),
@@ -3336,7 +3340,7 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
     monkeypatch.setattr(
         streamlit_dashboard_module,
         "_render_actions_tab",
-        lambda symbol_lookup, schedule_status, *, settings, render_schedule_status_panel, raw_previews: captured.update(
+        lambda symbol_lookup, schedule_status, *, settings, render_schedule_status_panel, raw_previews, **kwargs: captured.update(
             {
                 "actions_settings": settings,
                 "symbol_lookup": symbol_lookup,
@@ -3350,6 +3354,7 @@ def test_streamlit_dashboard_main_builds_settings_once_and_injects_them(monkeypa
     assert captured["service_settings"] is settings
     assert captured["actions_settings"] is settings
     assert captured["raw_previews"] is raw_previews
+    assert captured["status_symbols"] == {"005930"}
 
 
 def test_streamlit_dashboard_main_home_only_reads_the_current_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -7,6 +7,7 @@ from pathlib import Path
 import streamlit as st
 
 from invest_bot.config.settings import AppSettings, PROJECT_ROOT
+from invest_bot.dashboard.data_status import build_snapshot_data_statuses
 from invest_bot.dashboard.report_favorites import ReportFavoritesStore
 from invest_bot.dashboard.service import DashboardDataService
 from invest_bot.dashboard.streamlit_actions import render_actions_tab as _render_actions_tab
@@ -49,7 +50,7 @@ def main() -> None:
         page_title=APP_TITLE,
         page_icon="📈",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     _apply_custom_style()
 
@@ -85,15 +86,27 @@ def main() -> None:
 
     tab = st.session_state.selected_tab
     if tab == "홈":
-        st.caption("홈은 저장된 데이터 기준 요약입니다. 최신 데이터가 필요하면 ‘데이터 갱신’에서 실행해 주세요.")
-        _render_overview_tab(snapshot, service, test_report, schedule_status, read_preview_frame=read_preview_frame)
+        _render_overview_tab(
+            snapshot, service, test_report, schedule_status,
+            read_preview_frame=read_preview_frame, settings=settings,
+        )
     elif tab == "데이터 갱신":
+        symbols = {
+            preview.symbol
+            for preview in (*snapshot.raw_previews, *getattr(snapshot, "processed_previews", ()))
+            if preview.row_count > 0 and preview.symbol
+        }
+        if schedule_status is not None:
+            symbols.update(schedule_status.schedule.symbols)
+        statuses = build_snapshot_data_statuses(service, snapshot, symbols=symbols, read_preview_frame=read_preview_frame)
         _render_actions_tab(
             symbol_lookup,
             schedule_status,
             settings=settings,
             render_schedule_status_panel=_render_schedule_status_panel,
             raw_previews=snapshot.raw_previews,
+            data_statuses=statuses,
+            processed_previews=getattr(snapshot, "processed_previews", ()),
         )
     elif tab == "용어 해설":
         _render_glossary_tab(service)

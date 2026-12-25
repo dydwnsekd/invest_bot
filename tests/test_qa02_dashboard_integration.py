@@ -14,7 +14,7 @@ from streamlit.testing.v1 import AppTest
 from invest_bot.config.settings import AppSettings
 from invest_bot.dashboard.data_status import build_report_data_status, build_snapshot_data_statuses
 from invest_bot.dashboard.streamlit_state import DashboardFrameLoader
-from tests.qa02_dashboard_fixture import QA02Harness, ROOT
+from tests.qa02_dashboard_fixture import DAYS, QA02Harness, ROOT
 
 
 APP_FILE = ROOT / "tests/qa02_dashboard_fixture.py"
@@ -60,20 +60,57 @@ def measurement(app):
 
 def test_actual_main_home_report_watchlist_navigation_and_sql_boundaries():
     app = start()
+    app.radio(key="home_symbol_picker").set_value("005930").run()
     assert "분석 갱신" in text(app)
-    assert measurement(app)["total_selects"] == 2
+    assert measurement(app)["total_selects"] == 3
     harness = app.session_state["qa02_harness"]
     for view in ("투자 리포트", "관심종목", "홈", "데이터 갱신", "투자 리포트"):
         previous_attempts = len(harness.sql_attempts)
         nav(app, view)
         current = measurement(app)
-        assert current["favorite_selects_after_snapshot"] == (1 if view in {"투자 리포트", "관심종목"} else 0)
+        assert current["favorite_selects_after_snapshot"] == (1 if view in {"홈", "투자 리포트", "관심종목"} else 0)
         assert current["job_calls"] == 0
         attempts = harness.sql_attempts[previous_attempts:]
         assert attempts[-1]["completed_render"]
         assert sum(attempt["total_selects"] for attempt in attempts) >= current["total_selects"]
         assert all(attempt["frame_consumer_selects"] == 0 for attempt in attempts)
     assert app.session_state["qa02_calls"] == []
+
+
+def test_home_selection_updates_the_price_and_report_without_a_job():
+    app = start()
+    app.radio(key="home_symbol_picker").set_value("005930").run()
+    assert not app.exception
+    spec = json.loads(app.get("plotly_chart")[0].proto.spec)
+    assert DAYS[-1] in str(spec["data"][0]["x"][-1])
+    assert "삼성전자 독립 QA02 저장 리포트" in text(app)
+    assert "판단 기준일 2026-10-21" in text(app)
+
+    app.radio(key="home_symbol_picker").set_value("035420").run()
+    assert not app.exception
+    assert "삼성전자 독립 QA02 저장 리포트" not in text(app)
+    assert "판단 기준일 2026-10-23" in text(app)
+    assert "기준일 불일치" in text(app)
+    nav(app, "데이터 갱신")
+    nav(app, "홈")
+    assert app.radio(key="home_symbol_picker").value == "035420"
+    assert measurement(app)["job_calls"] == 0
+
+
+def test_refresh_overview_preselects_only_actionable_targets_and_keeps_period():
+    app = start()
+    nav(app, "데이터 갱신")
+    body = text(app)
+    assert "확인 필요 3종목" in body
+    assert "000660" in body and "005930" in body and "035420" in body
+    assert "기준일 불일치" in body
+    selected_period = (date(2026, 9, 1), date(2026, 10, 1))
+    app.date_input(key="action_collection_period").set_value(selected_period).run()
+    click(app, "갱신 대상 2종목 선택")
+    assert app.multiselect(key="multi_symbol_picker").value == ["000660", "005930"]
+    assert app.date_input(key="action_collection_period").value == selected_period
+    assert "실행 대상: SK하이닉스 (000660), 삼성전자 (005930) · 총 2개" in text(app)
+    assert measurement(app)["job_calls"] == 0
 
 
 @pytest.mark.parametrize("view,query_key,selection_key", [

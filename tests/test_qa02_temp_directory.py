@@ -86,7 +86,7 @@ def test_actual_app_keeps_one_temp_sqlite_and_read_only_rerun_budget(monkeypatch
     try:
         assert harness.directory.parent.resolve() == selected.resolve()
         original_path = harness.directory / "qa02.sqlite"
-        for view, favorite in (("홈", 0), ("투자 리포트", 1), ("관심종목", 1)):
+        for view, favorite in (("홈", 1), ("데이터 갱신", 0), ("투자 리포트", 1), ("관심종목", 1)):
             if view != "홈":
                 app.button(key="nav_" + view).click().run()
             assert not app.exception

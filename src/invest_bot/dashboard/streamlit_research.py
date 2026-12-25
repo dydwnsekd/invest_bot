@@ -109,6 +109,7 @@ def render_research_tab(root: Path) -> None:
     st.caption('완료된 과거 비교 결과를 읽습니다. 조회 필터는 전략 선택이나 계산을 바꾸지 않습니다. '
                '새 수집·실험·저장을 시작하지 않습니다.')
     index = discover_research_runs(root)
+    requested_symbol = st.session_state.pop('research_requested_symbol', None)
     for issue in index.issues:
         st.warning(ISSUES[issue])
     if not index.runs:
@@ -116,6 +117,12 @@ def render_research_tab(root: Path) -> None:
         st.info('조회할 완료 연구 결과가 없습니다. 완료된 Q02 또는 Q03 결과를 준비해 주세요.')
         return
     by_id = {r.run_id: r for r in index.runs}
+    if requested_symbol:
+        matching = [r.run_id for r in index.runs if requested_symbol in r.metadata['symbols']]
+        if matching and st.session_state.get('research_run') not in matching:
+            st.session_state['research_run'] = matching[0]
+        if not matching:
+            st.info(f'{requested_symbol}의 저장 비교 결과가 없습니다. 아래에서 다른 종목의 연구를 확인할 수 있습니다.')
     selected = _select('저장 실행', list(by_id), 'research_run',
                        format_func=lambda key: _summary_label(by_id[key]))
     # Reopen the selected bundle so a disappearance/replacement during discovery
@@ -158,6 +165,8 @@ def render_research_tab(root: Path) -> None:
             st.caption(f"제외 기간: {tail['start_date']} ~ {tail['end_date']}")
     cost = _select('가정 비용', list(COSTS), 'research_cost', default=.001,
                    format_func=lambda c: f'편도 {c * 100:g}%')
+    if requested_symbol in run.metadata['symbols']:
+        st.session_state['research_symbol'] = requested_symbol
     symbol = _select('종목', ['all', *run.metadata['symbols']], 'research_symbol',
                      format_func=lambda code: '전체 종목' if code == 'all' else _symbol_name(run, code))
     span = run.bounds[fold, period]

@@ -31,7 +31,7 @@ from invest_bot.dashboard import streamlit_dashboard as dashboard
 
 class G06cHarness(QA02Harness):
     def __init__(self, directory: Path | None = None):
-        super().__init__(directory or Path(tempfile.mkdtemp(prefix="g06c-synthetic-", dir=ROOT.parent)))
+        super().__init__(directory or Path(tempfile.mkdtemp(prefix="g06c-synthetic-")))
         self.runner_calls = []
         self.write_attempts = []
         self.sql_context = "screen"

@@ -112,7 +112,7 @@ def test_actual_main_keeps_strict_read_budget_with_escaped_url_display(tmp_path,
     folder = tmp_path / "actual App DB 한글"
     app = AppTest.from_function(real_app, kwargs={"folder": str(folder), "derived": derived}, default_timeout=30).run()
     records = []
-    for tab, favorites in (("홈", 0), ("투자 리포트", 1)):
+    for tab, favorites in (("홈", 1), ("데이터 갱신", 0), ("투자 리포트", 1)):
         if tab != "홈":
             app.button(key="nav_" + tab).click().run()
         assert not app.exception

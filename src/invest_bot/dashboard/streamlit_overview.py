@@ -3,19 +3,32 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from html import escape
+from math import isfinite
 
 import pandas as pd
 import streamlit as st
+from sqlalchemy.exc import SQLAlchemyError
 
-from invest_bot.dashboard.service import DashboardDataService, DatasetPreview, TestReportPreview
+from invest_bot.config.settings import AppSettings
 from invest_bot.dashboard.data_status import WatchlistDataStatus, build_snapshot_data_statuses, format_status_dates
+from invest_bot.dashboard.report_favorites import ReportFavoritesStore
+from invest_bot.dashboard.service import DashboardDataService, DatasetPreview, TestReportPreview
+from invest_bot.dashboard.streamlit_charts import (
+    RANGE_PRESET_OPTIONS,
+    build_chart,
+    preferred_chart_library,
+    range_dates_for_preset,
+)
 from invest_bot.dashboard.streamlit_formatters import (
     compact_datetime,
+    format_number,
     format_symbol_display,
     localize_reason,
     localize_report_summary_from_row,
     state_label,
 )
+from invest_bot.dashboard.streamlit_reports import build_strategy_summary_items, conflicting_directional_signals
+from invest_bot.db.frame_storage import _parse_snapshot_date
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,48 +56,193 @@ def render_overview_tab(
     schedule_status,
     *,
     read_preview_frame,
+    settings: AppSettings | None = None,
 ) -> None:
-    report_previews = [preview for preview in snapshot.processed_previews if preview.name == "market_reports"]
-    signal_previews = [preview for preview in snapshot.processed_previews if preview.name == "golden_cross_signals"]
-    analysis_previews = [
-        preview
-        for preview in snapshot.processed_previews
-        if preview.name in {"daily_prices_indicators", "golden_cross_signals", "market_reports"}
-    ]
-    report_rows = collect_latest_rows(report_previews, read_preview_frame=read_preview_frame)
-    signal_rows = collect_latest_rows(signal_previews, read_preview_frame=read_preview_frame)
-    symbol_statuses = build_snapshot_data_statuses(service, snapshot, read_preview_frame=read_preview_frame)
-    trust_status = build_overview_trust_status(
-        report_rows, signal_rows, test_report, symbol_statuses=symbol_statuses,
+    previews = (*snapshot.raw_previews, *snapshot.processed_previews)
+    names: dict[str, str] = {}
+    for preview in previews:
+        if preview.symbol and preview.row_count > 0:
+            if preview.symbol not in names or preview.symbol_name:
+                names[preview.symbol] = preview.symbol_name
+
+    with st.container(key="home_research"):
+        favorites = set()
+        if settings is not None and settings.database_url.strip():
+            try:
+                favorites = ReportFavoritesStore(settings=settings).load_symbols()
+            except SQLAlchemyError:
+                st.warning("관심종목을 불러오지 못했습니다. 저장된 종목을 표시합니다.")
+        symbols = sorted(favorites) + sorted(names.keys() - favorites)
+        if not symbols:
+            st.info("아직 확인할 종목이 없습니다. 데이터 갱신에서 종목의 가격과 수급을 수집해 주세요.")
+            st.button("데이터 갱신 열기", on_click=_select_tab, args=("데이터 갱신",))
+            return
+
+        with st.container(key="home_research_columns"):
+            picker, chart, evidence = st.columns([1, 3, 1.65], gap="medium")
+            with picker, st.container(border=True, key="home_symbol_panel"):
+                st.markdown("### 종목 선택")
+                st.caption("관심종목을 목록 위에 표시합니다." if favorites else "데이터가 저장된 종목입니다.")
+                symbol = _select_home_symbol(symbols, names, favorites)
+
+            selected = {preview.name: preview for preview in previews if preview.symbol == symbol}
+            report_rows = collect_latest_rows(
+                [selected["market_reports"]] if "market_reports" in selected else [],
+                read_preview_frame=read_preview_frame,
+            )
+            signal_rows = collect_latest_rows(
+                [selected["golden_cross_signals"]] if "golden_cross_signals" in selected else [],
+                read_preview_frame=read_preview_frame,
+            )
+            status, = build_snapshot_data_statuses(
+                service, snapshot, symbols={symbol}, read_preview_frame=read_preview_frame,
+            )
+            trust = build_overview_trust_status(report_rows, signal_rows, test_report, symbol_statuses=[status])
+            row = report_rows[0][1] if report_rows else None
+            display_name = names.get(symbol) or symbol
+
+            with chart, st.container(border=True, key="home_price_panel"):
+                st.markdown(
+                    f'<div class="research-symbol-heading"><h2 class="research-symbol">{escape(display_name)}</h2>'
+                    f'<span>{escape(symbol if display_name != symbol else "")}</span></div>',
+                    unsafe_allow_html=True,
+                )
+                _render_home_price_chart(selected, read_preview_frame=read_preview_frame)
+
+            with evidence, st.container(border=True, key="home_evidence_panel"):
+                st.markdown("### 판단 근거")
+                _render_home_evidence(service, row, trust)
+
+        with st.container(border=True, key="home_report_panel"):
+            _render_home_report(service, row, signal_rows, symbol)
+
+        with st.expander("데이터 기준일 및 다음 행동"):
+            render_overview_trust_status(
+                trust, schedule_status=schedule_status, analysis_created_at=status.analysis_created_at,
+            )
+            render_next_action_panel(schedule_status, test_report, trust)
+
+
+def _select_home_symbol(symbols: list[str], names: dict[str, str], favorites: set[str]) -> str:
+    key = "home_symbol_picker"
+    previous = st.session_state.get("home_selected_symbol")
+    if st.session_state.get(key) not in symbols:
+        st.session_state[key] = previous if previous in symbols else symbols[0]
+
+    def label(symbol: str) -> str:
+        display = format_symbol_display(symbol, names.get(symbol, ""))
+        return f"★ {display}" if symbol in favorites else display
+
+    picker = st.radio if len(symbols) <= 7 else st.selectbox
+    symbol = picker("리서치 종목", symbols, key=key, format_func=label, label_visibility="collapsed")
+    st.session_state["home_selected_symbol"] = symbol
+    return symbol
+
+
+def _render_home_price_chart(previews: dict[str, DatasetPreview], *, read_preview_frame) -> None:
+    for dataset, source in (("daily_prices", "가격 원본"), ("daily_prices_indicators", "저장된 분석 지표")):
+        preview = previews.get(dataset)
+        if preview is None:
+            continue
+        frame = read_preview_frame(preview)
+        if frame is None or frame.empty:
+            continue
+        dates = next((frame[key] for key in ("date", "trade_date", "stck_bsop_date") if key in frame), None)
+        closes = next((frame[key] for key in ("close", "stck_clpr") if key in frame), None)
+        if dates is None or closes is None:
+            continue
+        price = pd.DataFrame({"date": dates.map(_parse_snapshot_date), "close": pd.to_numeric(closes, errors="coerce")})
+        price = price.dropna().loc[lambda data: data["close"].map(isfinite)].sort_values("date")
+        if not price.empty:
+            break
+    else:
+        st.info("저장된 종가가 없습니다.")
+        return
+
+    latest = price.iloc[-1]
+    st.markdown(
+        f'<div class="research-price"><span>저장 종가</span><strong>{format_number(latest["close"])}원</strong></div>',
+        unsafe_allow_html=True,
     )
+    st.caption(f'{source} · {latest["date"].isoformat()} 기준')
+    presets = {item.key: item.label for item in RANGE_PRESET_OPTIONS[:2]}
+    period = st.radio("가격 조회 기간", list(presets), horizontal=True, format_func=presets.__getitem__,
+                      label_visibility="collapsed", key="home_price_period")
+    start, _ = range_dates_for_preset(period, min_date=price["date"].iloc[0], max_date=latest["date"])
+    chart = build_chart(price[price["date"] >= start], "close_only", height=300)
+    if chart is None:
+        return
+    if preferred_chart_library() == "plotly":
+        chart.update_layout(
+            template="plotly_white", font=dict(color="#344f4d"), showlegend=False,
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=12, r=12, t=12, b=24),
+        )
+        chart.update_xaxes(title=None, gridcolor="#ebe7dd", nticks=5, tickformat="%m/%d")
+        chart.update_yaxes(title=None, gridcolor="#ebe7dd", nticks=5)
+        st.plotly_chart(chart, width="stretch", theme=None, config={"responsive": True, "displayModeBar": False})
+    else:
+        st.altair_chart(chart.configure(background="white", title={"color": "#213d39"}).configure_axis(
+            labelColor="#344f4d", titleColor="#344f4d", gridColor="#ebe7dd",
+        ), width="stretch", theme=None)
 
-    render_overview_trust_status(
-        trust_status,
-        schedule_status=schedule_status,
-        analysis_created_at=latest_preview_created_at(analysis_previews),
-    )
-    render_investor_briefing_metrics(snapshot, report_rows, signal_rows, trust_status)
 
-    top_left, top_right = st.columns([1.35, 1], gap="large")
+def _render_home_evidence(service: DashboardDataService, row: pd.Series | None, trust: OverviewTrustStatus) -> None:
+    if row is None:
+        st.info("이 종목의 저장 리포트가 없습니다.")
+    else:
+        opinion = state_label(service, str(row.get("final_opinion", "unknown")))
+        st.markdown(f'<div class="research-opinion">{escape(opinion)}</div>', unsafe_allow_html=True)
+        st.caption(f"판단 기준일 {format_row_date(row) or '정보 없음'}")
+        facts = (("추세", "trend_state"), ("수급", "investor_flow"), ("골든크로스", "golden_cross_signal"))
+        for label, key in facts:
+            value = state_label(service, str(row.get(key, "unknown")))
+            st.markdown(f"**{label}** · {value}")
+        has_conflict, _ = conflicting_directional_signals(row)
+        if has_conflict:
+            st.warning("저장된 전략 신호가 서로 엇갈립니다.")
+    if trust.label == "기준일 확인됨":
+        st.caption("원본과 판단 기준일이 확인되었습니다.")
+    else:
+        st.warning(trust.label)
 
-    with top_left:
-        render_today_briefing(report_rows, signal_rows, service=service, data_status=trust_status.data_status)
-        st.markdown("<div style='height:0.8rem'></div>", unsafe_allow_html=True)
-        render_watch_targets(report_rows, signal_rows, service=service)
 
-    with top_right:
-        render_next_action_panel(schedule_status, test_report, trust_status)
-        st.markdown("<div style='height:0.8rem'></div>", unsafe_allow_html=True)
-        render_quick_start_panel()
+def _render_home_report(service, row: pd.Series | None, signal_rows, symbol: str) -> None:
+    report_tab, strategy_tab = st.tabs(["리포트", "전략 비교"])
+    with report_tab:
+        if row is None:
+            st.caption("표시할 시장 리포트가 없습니다.")
+        else:
+            st.markdown("### 최신 시장 리포트")
+            st.caption(f"판단 기준일 {format_row_date(row) or '정보 없음'}")
+            summary = escape(localize_report_summary_from_row(service, row))
+            st.markdown(f'<p class="research-summary">{summary}</p>', unsafe_allow_html=True)
+    with strategy_tab:
+        if signal_rows:
+            signal = signal_rows[0][1]
+            st.caption(
+                f"저장 골든크로스 · {state_label(service, str(signal.get('signal', 'unknown')))} · "
+                f"{format_row_date(signal) or '기준일 없음'}"
+            )
+        if row is not None:
+            st.caption(f"리포트의 전략별 판단 · {format_row_date(row) or '기준일 없음'}")
+            for item in build_strategy_summary_items(service, row):
+                st.markdown(f"**{item['label']}** · {item['signal_label']}")
+                st.caption(item["reason"])
+        elif not signal_rows:
+            st.caption("저장된 전략 신호가 없습니다.")
+        st.button("이 종목의 저장 연구 열기", on_click=_open_strategy_research, args=(symbol,))
 
-    lower_left, lower_right = st.columns([1, 1], gap="large")
-    with lower_left:
-        render_latest_report_summary(report_previews, service=service, read_preview_frame=read_preview_frame)
-    with lower_right:
-        render_latest_signal_summary(signal_previews, service=service, read_preview_frame=read_preview_frame)
-        if schedule_status is not None:
-            st.markdown("<div style='height:0.8rem'></div>", unsafe_allow_html=True)
-            render_schedule_status_summary(schedule_status)
+
+def _select_tab(tab_name: str) -> None:
+    st.session_state["selected_tab"] = tab_name
+
+
+def _open_strategy_research(symbol: str) -> None:
+    st.session_state["report_view_kind"] = "전략 연구"
+    st.session_state["report_view_kind_widget"] = "전략 연구"
+    st.session_state["research_requested_symbol"] = symbol
+    _select_tab("투자 리포트")
 
 
 def collect_latest_rows(

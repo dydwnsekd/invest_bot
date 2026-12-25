@@ -178,6 +178,190 @@ def apply_custom_style() -> None:
             color: #ffffff;
         }
 
+        [data-testid="stMain"]:has(.st-key-home_research) {
+            --app-bg: #f6f4ed;
+            --app-panel: #fffefb;
+            --app-panel-elevated: #ebeee7;
+            --app-panel-soft: #f0f1e9;
+            --app-border: #d6dbd2;
+            --app-border-strong: #a6b4a6;
+            --app-text: #182f2c;
+            --app-text-muted: #4d645f;
+            --app-text-soft: #344f4d;
+            --app-accent: #076455;
+            background: var(--app-bg);
+        }
+
+        [data-testid="stApp"]:has(.st-key-home_research) [data-testid="stHeader"] {
+            background: #f6f4ed;
+        }
+
+        [data-testid="stApp"]:has(.st-key-home_research) [data-testid="stHeader"] button,
+        [data-testid="stApp"]:has(.st-key-home_research) [data-testid="stHeader"] button span {
+            color: #182f2c;
+        }
+
+        [data-testid="stMain"]:has(.st-key-home_research, .st-key-refresh_overview) [data-testid="stMainBlockContainer"] {
+            padding-top: 4.6rem;
+        }
+
+        .st-key-home_symbol_panel,
+        .st-key-home_price_panel,
+        .st-key-home_evidence_panel,
+        .st-key-home_report_panel {
+            background: var(--app-panel);
+            border-color: var(--app-border);
+        }
+
+        .st-key-home_research [data-baseweb="select"] > div,
+        .st-key-home_research .stButton > button,
+        .st-key-home_research details {
+            color: var(--app-text);
+            background: var(--app-panel);
+            border-color: var(--app-border-strong);
+        }
+
+        [data-testid="stMain"]:has(.st-key-home_research) [data-testid="stCaptionContainer"] {
+            opacity: 1;
+        }
+
+        [data-testid="stMain"]:has(.st-key-home_research) [data-testid="stCaptionContainer"] p {
+            color: var(--app-text-muted);
+        }
+
+        .st-key-home_research [data-testid="stAlert"] p {
+            color: var(--app-text);
+        }
+
+        .st-key-home_research [data-baseweb="tab-list"] {
+            padding: 0;
+            background: var(--app-panel);
+            border: 0;
+            border-bottom: 1px solid var(--app-border);
+            border-radius: 0;
+        }
+
+        .st-key-home_research [data-baseweb="tab"] {
+            height: 2.6rem;
+            background: transparent;
+            box-shadow: none;
+            border: 1px solid transparent;
+            border-radius: 0.4rem;
+        }
+
+        .st-key-home_research [data-baseweb="tab"]:hover,
+        .st-key-home_research [data-baseweb="tab"][aria-selected="true"] {
+            background: #e8f2eb;
+            border-color: #a6b4a6;
+        }
+
+        .st-key-home_research [data-baseweb="tab"][aria-selected="true"] p,
+        .st-key-home_research .research-opinion {
+            color: var(--app-accent);
+            font-weight: 750;
+        }
+
+        .st-key-home_research label[data-baseweb="radio"] {
+            padding: 0.25rem;
+            border-radius: 0.35rem;
+        }
+
+        .st-key-home_research label[data-baseweb="radio"]:has(input:checked) {
+            background: #e8f2eb;
+        }
+
+        .research-symbol-heading,
+        .research-price {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.35rem 0.7rem;
+        }
+
+        .st-key-home_research .research-symbol-heading > span,
+        .st-key-home_research .research-price > span {
+            color: var(--app-text-muted);
+            font-size: 0.85rem;
+        }
+
+        .st-key-home_research .research-symbol {
+            margin: 0;
+            padding: 0;
+            font-size: clamp(1.4rem, 3vw, 2.2rem);
+            overflow-wrap: anywhere;
+        }
+
+        .st-key-home_research .research-price strong {
+            font-size: clamp(1.65rem, 3vw, 2.35rem);
+            font-weight: 760;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+        }
+
+        .st-key-home_research .next-action-item {
+            background: var(--app-panel-soft);
+            border-color: var(--app-border);
+        }
+
+        @media (max-width: 1100px) {
+            .st-key-home_research_columns [data-testid="stHorizontalBlock"] {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .st-key-home_research_columns [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+                width: 100%;
+                flex: 1 1 auto;
+            }
+        }
+
+        .refresh-stage-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            padding: 0;
+            margin: 0 0 0.85rem;
+            list-style: none;
+        }
+
+        .refresh-stage {
+            min-width: 0;
+            padding: 0.85rem 1rem;
+            border: 1px solid var(--app-border);
+            border-top: 3px solid #64748b;
+            border-radius: 0.65rem;
+            background: var(--app-panel);
+            overflow-wrap: anywhere;
+        }
+
+        .refresh-stage.is-ready {
+            border-top-color: #2dd4bf;
+        }
+
+        .refresh-stage.needs-review {
+            border-top-color: #fbbf24;
+        }
+
+        .refresh-stage-list h4 {
+            margin: 0 0 0.25rem;
+            padding: 0;
+            font-size: 1rem;
+        }
+
+        .refresh-stage-list .is-ready strong {
+            color: #99f6e4;
+        }
+
+        .refresh-stage-list .needs-review strong {
+            color: #fde68a;
+        }
+
+        .refresh-stage-list p {
+            margin: 0.25rem 0 0;
+            font-size: 0.85rem;
+            color: var(--app-text-muted);
+        }
+
         .hero-shell {
             padding: 1.4rem 1.6rem;
             border-radius: 1.4rem;
@@ -1041,6 +1225,11 @@ def apply_custom_style() -> None:
         }
 
         @media (max-width: 760px) {
+            .refresh-stage-list {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0.5rem;
+            }
+
             .report-decision-grid,
             .report-evidence-grid,
             .readiness-card-grid,
