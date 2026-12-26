@@ -22,13 +22,17 @@ G01a·QA01은 `b29c346`으로 반영됐고, 2026-11-13 원격 PostgreSQL 회귀 
 | --- | --- | --- |
 | 데이터 수집·저장 개선 | [data.md](data.md) | G01a·G01b·G08a |
 | 퀀트·백테스트·리포트 개선 | [quant.md](quant.md) | G03·G04·G08c·T06b·T06c·T06d·KIS02·KIS03·Q01·Q02·Q03 |
-| 대시보드 구조·조회 개선 | [dashboard.md](dashboard.md) | G05a·G05b·G06a·G06b·G06c·G08b·G08d·G09·G10 |
+| 대시보드 구조·조회 개선 | [dashboard.md](dashboard.md) | G05a·G05b·G06a·G06b·G06c·G08b·G08d·G09·G10·G11 |
 | 운영·배포 안정화 | [operations.md](operations.md) | G02·G07a·G07b·KIS01·KIS04 |
 | QA·독립 검증 체계 개선 | [qa.md](qa.md) | QA01·QA02·QA03·QA04·T06b·T06c·T06d·KIS01~KIS04·G10 검증 |
 
 세션 ID와 파일 소유권은 [기존 세션 추적](../improvement_sessions_2026-09-13.md)에 있다. 새 세션을 만들지 않고 기존 역할 하나씩 실행한다. 공유 파일 변경이 필요하면 메인이 소유권을 조정한 뒤 순서대로 진행한다.
 
 ## 우선순위와 추천 순서
+
+### G11 홈 리서치와 데이터 갱신 현황판 (2026-12-25)
+
+사용자 승인에 따라 [G11 / P2 화면 개편](dashboard.md#g11)을 `3e0ad3a`로 로컬 운영 웹에 반영했다. 실제 웹에서 홈의 종목·기간 전환과 데이터 갱신의 상태 확인·대상 선택을 검증했다.
 
 ### KIS04 저장 백테스트 해석 보조 (2026-12-24)
 
